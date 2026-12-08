@@ -25,7 +25,7 @@ Autre dossier ou autre port : `python serveur.py "D:\chemin\vers\tiona" 8080`
 
 Le serveur liste les PDF présents dans `tiona/<livre>/` (`/api/chants`). Quand on tape un numéro,
 chaque bouton de livre affiche le titre du chant (ou `—` s'il n'existe pas dans ce livre).
-La loupe en haut à droite ouvre une recherche par titre ou numéro (accents ignorés).
+La loupe, à côté de « Programme du culte », ouvre une recherche par titre ou numéro (accents ignorés).
 
 Les titres sont lus dans les PDF par la webapp elle-même (PDF.js, ligne `12. Titre`, `FF12. Titre`,
 `ANTEMA 3. Titre`, `TSANTA 7. Titre`, plus la tonalité `Do dia …`), en arrière-plan à la première
@@ -34,7 +34,7 @@ Pour tout réindexer, supprimer `titres.json`.
 
 ## Installer sur l'écran d'accueil et utiliser hors ligne
 
-L'app a un manifeste (`manifest.webmanifest`) et un service worker (`sw.js`) :
+L'app a un manifeste (`web/public/manifest.webmanifest`) et un service worker (`web/public/sw.js`) :
 
 - installée sur l'écran d'accueil, elle s'ouvre en plein écran, sans barre de navigateur ;
 - l'interface et PDF.js sont mis en cache dès la première visite ;
@@ -63,13 +63,27 @@ mais sans mode hors ligne. Deux façons d'avoir HTTPS :
 Puis : Android/Chrome → menu ⋮ > « Installer l'application » ;
 iPhone/iPad/Safari → Partager > « Sur l'écran d'accueil ».
 
-Après une modification de `index.html` ou de PDF.js, incrémenter `VERSION` dans `sw.js`.
+La version du cache est recalculée à chaque `npm run build` : rien à incrémenter à la main.
 
 ## Structure
 
-- `index.html` — interface (HTML/CSS/JS, sans framework)
-- `chants.mjs` — index des chants, extraction des titres et recherche, sans lien avec l’interface (réutilisable depuis React)
-- `serveur.py` — petit serveur Python (bibliothèque standard uniquement)
-- `manifest.webmanifest`, `icones/` — installation sur l'écran d'accueil
-- `sw.js` — service worker (cache hors ligne de l'interface, de PDF.js et des PDF ouverts)
-- `pdfjs/` — PDF.js 4.10.38 (Mozilla, licence Apache 2.0), rendu des PDF
+- `web/` — interface React + TypeScript (Vite, Tailwind CSS, composants shadcn/ui, PDF.js 4.10.38)
+  - `web/src/` — code source
+  - `web/dist/` — version compilée, servie par `serveur.py` (versionnée, pour lancer sans Node.js)
+  - `web/src/lib/chants.ts` — index des chants, extraction des titres et recherche (sans lien avec l'interface)
+- `web/public/manifest.webmanifest`, `web/public/icones/` — installation sur l'écran d'accueil
+- `web/public/sw.js` — service worker (cache hors ligne de l'interface, de PDF.js et des PDF ouverts)
+- `serveur.py` — petit serveur Python (bibliothèque standard uniquement) : sert `web/dist` et les PDF
+
+## Modifier l'interface
+
+Nécessite Node.js 20 ou plus récent.
+
+```
+cd web
+npm install
+npm run dev     # développement : http://localhost:5173 (lancer aussi `python serveur.py` pour les PDF)
+npm run build   # recompile web/dist, à committer avec le code
+```
+
+Ajouter un composant shadcn : `npx shadcn@latest add <composant>` depuis `web/`.
