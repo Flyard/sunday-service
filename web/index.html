@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" class="dark">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -11,6 +11,16 @@
     <link rel="icon" href="./icones/icone-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icones/apple-touch-icon.png" />
     <title>Tiona</title>
+    <script>
+      // Thème appliqué avant le premier affichage, sans flash (même logique que src/hooks/use-theme.ts).
+      try {
+        var m = localStorage.getItem('tiona.theme')
+        var sombre = m === 'sombre' || (m !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', sombre)
+        document.documentElement.style.colorScheme = sombre ? 'dark' : 'light'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', sombre ? '#14161a' : '#f3f5f7')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -50,7 +50,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
         onClick={onRetour}
         aria-label="Retour"
         className={cn(
-          'fixed top-[max(10px,env(safe-area-inset-top))] left-2.5 z-10 size-[46px] rounded-full bg-background/55 text-white backdrop-blur-md transition-opacity duration-300 hover:bg-background/70',
+          'fixed top-[max(10px,env(safe-area-inset-top))] left-2.5 z-10 size-[46px] rounded-full bg-[#14161a]/55 text-white backdrop-blur-md transition-opacity duration-300 hover:bg-[#14161a]/70',
           discret && 'opacity-25',
         )}
       >
@@ -65,14 +65,14 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
         <nav
           aria-label="Programme"
           className={cn(
-            'fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-background/70 p-1 text-white backdrop-blur-md transition-opacity duration-300',
+            'fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#14161a]/70 p-1 text-white backdrop-blur-md transition-opacity duration-300',
             discret && 'opacity-25',
           )}
         >
           <Button
             variant="ghost"
             size="icon"
-            className="size-12 rounded-full hover:bg-white/10"
+            className="size-12 rounded-full text-white hover:bg-white/10 hover:text-white"
             disabled={nav.rang === 1}
             onClick={() => nav.onVoisin(-1)}
             aria-label="Chant précédent"
@@ -88,7 +88,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
           <Button
             variant="ghost"
             size="icon"
-            className="size-12 rounded-full hover:bg-white/10"
+            className="size-12 rounded-full text-white hover:bg-white/10 hover:text-white"
             disabled={nav.rang === nav.total}
             onClick={() => nav.onVoisin(1)}
             aria-label="Chant suivant"

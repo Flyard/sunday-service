@@ -9,6 +9,7 @@ import { Saisie } from '@/components/Saisie'
 import { Toaster } from '@/components/ui/sonner'
 import { useIndexChants } from '@/hooks/use-index-chants'
 import { useProgramme, type Chant } from '@/hooks/use-programme'
+import { useTheme } from '@/hooks/use-theme'
 import { nomLivre, type LivreId } from '@/lib/livres'
 import { chargerPdf, type PDFDocumentProxy } from '@/lib/pdf'
 
@@ -28,6 +29,7 @@ export default function App() {
   // Index du chant affiché dans le programme, -1 hors programme (lecture libre).
   const [position, setPosition] = useState(-1)
   const { chants, setChants, contient } = useProgramme()
+  const theme = useTheme()
 
   const docRef = useRef<PDFDocumentProxy | null>(null)
   const jeton = useRef(0)
@@ -186,6 +188,11 @@ export default function App() {
           nbChants={chants.length}
           onOuvrirProgramme={() => ouvrirEcran('programme')}
           onOuvrirRecherche={() => ouvrirEcran('recherche')}
+          theme={theme.mode}
+          onTheme={() => {
+            const m = theme.suivant()
+            toast(m === 'systeme' ? 'Thème : comme l’appareil' : `Thème ${m}`, { id: 'theme' })
+          }}
           onChoix={async (livre, numero) =>
             vue === 'ajout' ? ajouter(livre, numero) : (await ouvrir(livre, numero)) === 'ok'
           }
@@ -242,7 +249,7 @@ export default function App() {
         </div>
       )}
       {/* En lecture, les messages vont en bas (au-dessus de la barre du programme), sinon en haut. */}
-      <Toaster position={doc ? 'bottom-center' : 'top-center'} offset={doc && chantCourant ? 90 : undefined} />
+      <Toaster theme={theme.sombre ? 'dark' : 'light'} position={doc ? 'bottom-center' : 'top-center'} offset={doc && chantCourant ? 90 : undefined} />
     </>
   )
 }
