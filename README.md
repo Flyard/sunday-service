@@ -3,6 +3,14 @@
 Webapp mobile / tablette : on tape un numéro sur un pavé numérique, on choisit un livre
 (Antema, FF, FFPM, Tsanta) et le PDF correspondant s'affiche en plein écran, sans bordures.
 
+## Programme du culte
+
+« Programme du culte » → « + Ajouter », puis taper chaque chant (numéro + livre) dans l'ordre.
+Dans la liste : ↑ ↓ pour réordonner, ✕ pour retirer, toucher un chant pour l'ouvrir.
+« Commencer » ouvre le premier chant ; on passe au suivant / précédent en balayant
+l'écran vers la gauche / la droite ou avec les flèches ‹ › en bas. Le programme est gardé
+sur l'appareil (localStorage) jusqu'à « Vider le programme ».
+
 ## Lancer
 
 Les PDF ne sont pas dans le repo : ils sont lus depuis `../tiona` (à côté de ce dossier),

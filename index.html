@@ -105,7 +105,7 @@
     min-height: 100dvh;
     background: #fff;
   }
-  body.lecture #saisie { display: none; }
+  body.lecture #saisie, body.lecture #programme { display: none; }
   body.lecture #lecteur { display: block; }
   body.lecture { background: #fff; }
 
@@ -142,11 +142,139 @@
     z-index: 20;
   }
   #message.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+  body.lecture.en-programme #message { bottom: calc(max(24px, env(safe-area-inset-bottom)) + 70px); }
+
+  /* ---------- Programme du culte ---------- */
+  .barre-programme {
+    width: min(92vw, 420px);
+    display: flex; gap: 10px;
+  }
+  .bouton-programme {
+    flex: 1;
+    height: 48px; border-radius: 14px;
+    background: var(--key); color: var(--text);
+    font-size: 17px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .bouton-programme:active { background: var(--key-active); }
+  .compteur {
+    min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px;
+    background: var(--accent); color: var(--accent-text);
+    font-size: 15px; font-weight: 700; line-height: 26px;
+  }
+  .compteur:empty { display: none; }
+  #bandeau-ajout {
+    display: none;
+    width: min(92vw, 420px);
+    align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 8px 8px 16px; border-radius: 14px;
+    background: rgba(232, 176, 74, .14); color: var(--accent);
+    font-size: 16px; font-weight: 600;
+  }
+  #bandeau-ajout button {
+    height: 36px; padding: 0 16px; border-radius: 10px;
+    background: var(--accent); color: var(--accent-text); font-weight: 700;
+  }
+  body.ajout #bandeau-ajout { display: flex; }
+  body.ajout .barre-programme { display: none; }
+  @media (orientation: landscape) and (min-width: 700px) {
+    .barre-programme, #bandeau-ajout { grid-column: 1 / 3; width: 100%; }
+  }
+
+  #programme {
+    position: fixed; inset: 0; z-index: 15;
+    display: none; flex-direction: column;
+    background: var(--bg);
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  body.programme-ouvert:not(.lecture) #programme { display: flex; }
+  .entete-programme {
+    width: min(100%, 520px); margin: 0 auto 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .entete-programme h2 { flex: 1; margin: 0; font-size: 22px; }
+  .rond {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--key); font-size: 22px; line-height: 44px; text-align: center;
+  }
+  #liste-programme {
+    list-style: none; margin: 0 auto; padding: 0;
+    width: min(100%, 520px); flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .chant {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--key); border-radius: 14px; padding: 6px;
+  }
+  .chant.courant { outline: 2px solid var(--accent); }
+  .chant-ouvrir {
+    flex: 1; display: flex; align-items: center; gap: 12px;
+    height: 48px; padding: 0 10px; border-radius: 10px;
+    background: transparent; text-align: left;
+    font-size: 19px; font-weight: 600;
+  }
+  .chant-ouvrir:active { background: var(--key-active); }
+  .chant-rang { color: var(--muted); font-weight: 500; min-width: 1.6em; font-variant-numeric: tabular-nums; }
+  .chant-livre { color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+  .chant-action {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: transparent; color: var(--muted); font-size: 20px;
+  }
+  .chant-action:active { background: var(--key-active); color: var(--text); }
+  .chant-action:disabled { opacity: .2; }
+  .chant-action.supprimer { color: var(--danger); }
+  .programme-vide {
+    color: var(--muted); text-align: center; padding: 40px 16px; line-height: 1.5;
+  }
+  .pied-programme {
+    width: min(100%, 520px); margin: 12px auto 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .pied-programme button {
+    height: 54px; border-radius: 14px; font-size: 18px; font-weight: 700;
+    background: var(--key);
+  }
+  .pied-programme .principal { background: var(--accent); color: var(--accent-text); }
+  .pied-programme button:disabled { opacity: .35; }
+  #vider { grid-column: 1 / 3; height: 40px; font-size: 15px; font-weight: 500; color: var(--danger); background: transparent; }
+
+  /* Navigation entre les chants pendant la lecture */
+  #nav-programme {
+    position: fixed; z-index: 10;
+    left: 50%; bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: none; align-items: center; gap: 4px;
+    padding: 4px; border-radius: 30px;
+    background: rgba(20, 22, 26, .7); color: #fff;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: opacity .25s;
+  }
+  body.lecture.en-programme #nav-programme { display: flex; }
+  #nav-programme.discret { opacity: .25; }
+  #nav-programme button {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: transparent; font-size: 28px; line-height: 48px;
+  }
+  #nav-programme button:disabled { opacity: .25; }
+  #nav-titre {
+    min-width: 120px; padding: 0 6px; text-align: center;
+    font-size: 15px; font-weight: 600; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  #nav-titre small { display: block; font-size: 12px; font-weight: 500; opacity: .7; }
 </style>
 </head>
 <body>
 
 <section id="saisie">
+  <div class="barre-programme">
+    <button class="bouton-programme" id="ouvrir-programme">Programme du culte <span class="compteur" id="compteur"></span></button>
+  </div>
+  <div id="bandeau-ajout">
+    <span>Choisir un numéro puis un livre</span>
+    <button id="fin-ajout">Terminé</button>
+  </div>
+
   <div class="ecran vide" id="ecran">Numéro</div>
 
   <div class="pave" id="pave">
@@ -175,6 +303,24 @@
 <section id="lecteur">
   <button id="retour" aria-label="Retour">‹</button>
   <div id="pages"></div>
+  <nav id="nav-programme" aria-label="Programme">
+    <button id="precedent" aria-label="Chant précédent">‹</button>
+    <div id="nav-titre"></div>
+    <button id="suivant" aria-label="Chant suivant">›</button>
+  </nav>
+</section>
+
+<section id="programme" aria-label="Programme du culte">
+  <div class="entete-programme">
+    <button class="rond" id="fermer-programme" aria-label="Fermer">‹</button>
+    <h2>Programme du culte</h2>
+  </div>
+  <ol id="liste-programme"></ol>
+  <div class="pied-programme">
+    <button id="ajouter">+ Ajouter</button>
+    <button class="principal" id="commencer">Commencer ▶</button>
+    <button id="vider">Vider le programme</button>
+  </div>
 </section>
 
 <div id="chargement">Chargement…</div>
@@ -232,6 +378,13 @@ livres.addEventListener('click', (e) => {
   const b = e.target.closest('.livre');
   if (!b) return;
   if (!numero) { secouer(); return; }
+  if (document.body.classList.contains('ajout')) {
+    ajouterAuProgramme(b.dataset.livre, numero);
+    numero = '';
+    afficherNumero();
+    return;
+  }
+  position = -1; // lecture libre, hors programme
   ouvrir(b.dataset.livre, numero);
 });
 
@@ -251,6 +404,7 @@ let jeton = 0;
 
 async function ouvrir(livre, num) {
   const monJeton = ++jeton;
+  let reussi = false;
   document.body.classList.add('charge');
   try {
     const doc = await pdfjsLib.getDocument({
@@ -259,17 +413,23 @@ async function ouvrir(livre, num) {
       cMapPacked: true,
       standardFontDataUrl: './pdfjs/standard_fonts/',
     }).promise;
-    if (monJeton !== jeton) { doc.destroy(); return; }
+    if (monJeton !== jeton) { doc.destroy(); reussi = null; return; } // remplacé par une ouverture plus récente
 
     fermerDocument();
     docCourant = doc;
     await preparerPages(doc);
 
+    const dejaEnLecture = document.body.classList.contains('lecture');
     document.body.classList.add('lecture');
+    document.body.classList.toggle('en-programme', position >= 0);
+    majNavigation();
     window.scrollTo(0, 0);
-    history.pushState({ lecture: true }, '');
+    // Passer d'un chant à l'autre ne crée pas d'entrée d'historique :
+    // « retour » ramène toujours à l'écran précédent la lecture.
+    if (!dejaEnLecture) history.pushState({ lecture: true }, '');
     numero = '';
     afficherNumero();
+    reussi = true;
   } catch (err) {
     console.error(err);
     if (err && err.name === 'MissingPDFException') {
@@ -282,6 +442,7 @@ async function ouvrir(livre, num) {
   } finally {
     if (monJeton === jeton) document.body.classList.remove('charge');
   }
+  return reussi;
 }
 
 async function preparerPages(doc) {
@@ -336,8 +497,9 @@ function fermerDocument() {
 }
 
 function quitterLecture() {
-  document.body.classList.remove('lecture');
+  document.body.classList.remove('lecture', 'en-programme');
   fermerDocument();
+  afficherProgramme();
 }
 
 retourBtn.addEventListener('click', () => {
@@ -347,14 +509,19 @@ retourBtn.addEventListener('click', () => {
 // Bouton « retour » du téléphone / geste retour
 window.addEventListener('popstate', () => {
   if (document.body.classList.contains('lecture')) quitterLecture();
+  else if (document.body.classList.contains('programme-ouvert')) fermerProgramme(false);
 });
 
 /* Le bouton retour s'efface pendant la lecture, réapparaît au toucher */
 let minuterieRetour;
 function reveillerRetour() {
   retourBtn.classList.remove('discret');
+  navProgramme.classList.remove('discret');
   clearTimeout(minuterieRetour);
-  minuterieRetour = setTimeout(() => retourBtn.classList.add('discret'), 2500);
+  minuterieRetour = setTimeout(() => {
+    retourBtn.classList.add('discret');
+    navProgramme.classList.add('discret');
+  }, 2500);
 }
 ['touchstart', 'scroll', 'mousemove'].forEach((ev) =>
   window.addEventListener(ev, () => {
@@ -370,6 +537,214 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 new MutationObserver(() => {
   if (document.body.classList.contains('lecture')) reveillerRetour();
 }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+/* ---------- Programme du culte ---------- */
+const CLE_PROGRAMME = 'tiona.programme';
+const NOMS = { antema: 'Antema', ff: 'FF', ffpm: 'FFPM', tsanta: 'Tsanta' };
+const listeEl = document.getElementById('liste-programme');
+const compteurEl = document.getElementById('compteur');
+const commencerBtn = document.getElementById('commencer');
+const viderBtn = document.getElementById('vider');
+const navProgramme = document.getElementById('nav-programme');
+const navTitre = document.getElementById('nav-titre');
+const precedentBtn = document.getElementById('precedent');
+const suivantBtn = document.getElementById('suivant');
+
+let programme = chargerProgramme();
+let position = -1; // index du chant affiché dans le programme, -1 hors programme
+
+function chargerProgramme() {
+  try {
+    const p = JSON.parse(localStorage.getItem(CLE_PROGRAMME));
+    if (Array.isArray(p)) {
+      return p.filter((c) => c && NOMS[c.livre] && /^[1-9]\d{0,3}$/.test(String(c.num)))
+              .map((c) => ({ livre: c.livre, num: String(c.num) }));
+    }
+  } catch (e) { /* programme illisible : on repart de zéro */ }
+  return [];
+}
+function enregistrerProgramme() {
+  try { localStorage.setItem(CLE_PROGRAMME, JSON.stringify(programme)); } catch (e) { /* stockage plein ou privé */ }
+}
+const nomChant = (c) => `${NOMS[c.livre]} ${c.num}`;
+
+function ajouterAuProgramme(livre, num) {
+  if (programme.some((c) => c.livre === livre && c.num === num)) {
+    message(`${NOMS[livre]} ${num} est déjà dans le programme`);
+    secouer();
+    return;
+  }
+  programme.push({ livre, num });
+  enregistrerProgramme();
+  afficherProgramme();
+  message(`${NOMS[livre]} ${num} ajouté (n° ${programme.length})`);
+}
+
+function afficherProgramme() {
+  compteurEl.textContent = programme.length || '';
+  commencerBtn.disabled = programme.length === 0;
+  viderBtn.style.visibility = programme.length ? 'visible' : 'hidden';
+  listeEl.innerHTML = '';
+  if (!programme.length) {
+    const vide = document.createElement('li');
+    vide.className = 'programme-vide';
+    vide.textContent = 'Aucun chant pour l’instant. Touchez « + Ajouter » puis tapez les numéros dans l’ordre du culte.';
+    listeEl.appendChild(vide);
+    return;
+  }
+  programme.forEach((c, i) => {
+    const li = document.createElement('li');
+    li.className = 'chant' + (i === position ? ' courant' : '');
+    li.dataset.i = i;
+    li.innerHTML = `
+      <button class="chant-ouvrir" data-action="ouvrir">
+        <span class="chant-rang">${i + 1}.</span>
+        <span class="chant-livre">${NOMS[c.livre]}</span>
+        <span>${c.num}</span>
+      </button>
+      <button class="chant-action" data-action="monter" aria-label="Monter" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="chant-action" data-action="descendre" aria-label="Descendre" ${i === programme.length - 1 ? 'disabled' : ''}>↓</button>
+      <button class="chant-action supprimer" data-action="supprimer" aria-label="Retirer">✕</button>`;
+    listeEl.appendChild(li);
+  });
+}
+
+listeEl.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  const li = e.target.closest('.chant');
+  if (!b || !li) return;
+  const i = Number(li.dataset.i);
+  const echanger = (a, z) => {
+    [programme[a], programme[z]] = [programme[z], programme[a]];
+    if (position === a) position = z; else if (position === z) position = a;
+  };
+  switch (b.dataset.action) {
+    case 'ouvrir': allerAuChant(i); return;
+    case 'monter': if (i > 0) echanger(i, i - 1); break;
+    case 'descendre': if (i < programme.length - 1) echanger(i, i + 1); break;
+    case 'supprimer':
+      programme.splice(i, 1);
+      if (position === i) position = -1; else if (position > i) position--;
+      break;
+  }
+  enregistrerProgramme();
+  afficherProgramme();
+});
+
+function ouvrirProgramme() {
+  document.body.classList.remove('ajout');
+  document.body.classList.add('programme-ouvert');
+  afficherProgramme();
+  if (!(history.state && history.state.programme)) history.pushState({ programme: true }, '');
+}
+function fermerProgramme(viaHistorique = true) {
+  if (viaHistorique && history.state && history.state.programme) { history.back(); return; }
+  document.body.classList.remove('programme-ouvert');
+}
+
+document.getElementById('ouvrir-programme').addEventListener('click', ouvrirProgramme);
+document.getElementById('fermer-programme').addEventListener('click', () => fermerProgramme());
+document.getElementById('ajouter').addEventListener('click', () => {
+  // Mode ajout : le pavé reste le même, mais un livre ajoute au lieu d'ouvrir.
+  document.body.classList.remove('programme-ouvert');
+  document.body.classList.add('ajout');
+  numero = '';
+  afficherNumero();
+});
+document.getElementById('fin-ajout').addEventListener('click', ouvrirProgramme);
+commencerBtn.addEventListener('click', () => allerAuChant(0));
+
+let minuterieVider;
+viderBtn.addEventListener('click', () => {
+  // Double appui pour confirmer (pas de boîte de dialogue).
+  if (!viderBtn.dataset.confirmer) {
+    viderBtn.dataset.confirmer = '1';
+    viderBtn.textContent = 'Toucher encore pour tout effacer';
+    minuterieVider = setTimeout(() => {
+      delete viderBtn.dataset.confirmer;
+      viderBtn.textContent = 'Vider le programme';
+    }, 3000);
+    return;
+  }
+  clearTimeout(minuterieVider);
+  delete viderBtn.dataset.confirmer;
+  viderBtn.textContent = 'Vider le programme';
+  programme = [];
+  position = -1;
+  enregistrerProgramme();
+  afficherProgramme();
+});
+
+async function allerAuChant(i) {
+  if (i < 0 || i >= programme.length) return;
+  const ancienne = position;
+  position = i;
+  const ok = await ouvrir(programme[i].livre, programme[i].num);
+  if (ok === null) return null; // une autre ouverture a pris le relais
+  if (!ok) position = ancienne;
+  if (document.body.classList.contains('lecture')) majNavigation();
+  return ok;
+}
+
+function majNavigation() {
+  if (position < 0 || !programme[position]) return;
+  navTitre.innerHTML = '';
+  navTitre.append(nomChant(programme[position]));
+  const sous = document.createElement('small');
+  sous.textContent = `${position + 1} / ${programme.length}`;
+  navTitre.appendChild(sous);
+  precedentBtn.disabled = position === 0;
+  suivantBtn.disabled = position === programme.length - 1;
+}
+
+async function chantVoisin(sens) {
+  if (!document.body.classList.contains('en-programme')) return;
+  const cible = position + sens;
+  if (cible < 0) { message('Premier chant du programme'); return; }
+  if (cible >= programme.length) { message('Fin du programme'); return; }
+  // Un PDF manquant ne doit pas bloquer le culte : on passe au chant d'après.
+  let i = cible;
+  while (i >= 0 && i < programme.length) {
+    const ok = await allerAuChant(i);
+    if (ok !== false) return;
+    i += sens;
+  }
+}
+precedentBtn.addEventListener('click', () => chantVoisin(-1));
+suivantBtn.addEventListener('click', () => chantVoisin(1));
+
+// Balayage horizontal d'un doigt : gauche = suivant, droite = précédent.
+// Ignoré pendant un zoom à deux doigts ou quand la page est zoomée.
+let geste = null;
+pagesEl.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) { geste = null; return; }
+  const t = e.touches[0];
+  geste = { x: t.clientX, y: t.clientY, t: Date.now() };
+}, { passive: true });
+pagesEl.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1) geste = null;
+}, { passive: true });
+pagesEl.addEventListener('touchend', (e) => {
+  if (!geste || e.changedTouches.length !== 1) { geste = null; return; }
+  const t = e.changedTouches[0];
+  const dx = t.clientX - geste.x, dy = t.clientY - geste.y;
+  const duree = Date.now() - geste.t;
+  geste = null;
+  const zoom = window.visualViewport ? window.visualViewport.scale : 1;
+  if (zoom > 1.05) return;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > 1.8 * Math.abs(dy) && duree < 700) {
+    chantVoisin(dx < 0 ? 1 : -1);
+  }
+}, { passive: true });
+
+// Clavier (ordinateur, télécommande de présentation)
+window.addEventListener('keydown', (e) => {
+  if (!document.body.classList.contains('en-programme')) return;
+  if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); chantVoisin(1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); chantVoisin(-1); }
+});
+
+afficherProgramme();
 </script>
 </body>
 </html>
