@@ -8,10 +8,14 @@ Usage :
     python serveur.py                  -> ../tiona (à côté du repo), port 8000
     python serveur.py "D:\\autre\\tiona" -> autre dossier
     python serveur.py "C:\\...\\tiona" 8080
+
+HTTPS (nécessaire pour le mode hors ligne, voir README) : si cert.pem et
+cle.pem sont présents à côté de ce script, le serveur passe en https://.
 """
 import os
 import re
 import socket
+import ssl
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -23,6 +27,8 @@ APP = os.path.join(ICI, "web", "dist")
 DOSSIER_PAR_DEFAUT = os.path.normpath(os.path.join(ICI, "..", "tiona"))
 TIONA = sys.argv[1] if len(sys.argv) > 1 else DOSSIER_PAR_DEFAUT
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8000
+CERT = os.path.join(ICI, "cert.pem")
+CLE = os.path.join(ICI, "cle.pem")
 
 ROUTE_PDF = re.compile(r"^/pdf/([a-z]+)/(\d{1,5})\.pdf$")
 
@@ -33,6 +39,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         ".mjs": "text/javascript",
         ".js": "text/javascript",
         ".html": "text/html; charset=utf-8",
+        ".webmanifest": "application/manifest+json",
         ".pdf": "application/pdf",
         ".bcmap": "application/octet-stream",
         ".pfb": "application/octet-stream",
@@ -50,7 +57,8 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         if chemin.startswith("/pdf/"):
             return self.send_error(404)
         # Ne jamais servir le script lui-même ni les fichiers cachés.
-        if chemin.endswith(".py") or "/." in chemin:
+        # Ni les certificats / clés HTTPS.
+        if chemin.endswith((".py", ".pem", ".bat")) or "/." in chemin:
             return self.send_error(404)
         return super().do_GET()
 
@@ -103,9 +111,17 @@ if __name__ == "__main__":
             n = len([f for f in os.listdir(d) if f.lower().endswith(".pdf")]) if os.path.isdir(d) else 0
             print(f"  {livre:<7} {n} PDF" + ("" if os.path.isdir(d) else "  (dossier absent)"))
     serveur = ThreadingHTTPServer(("0.0.0.0", PORT), Gestionnaire)
+    schema = "http"
+    if os.path.isfile(CERT) and os.path.isfile(CLE):
+        contexte = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        contexte.load_cert_chain(CERT, CLE)
+        serveur.socket = contexte.wrap_socket(serveur.socket, server_side=True)
+        schema = "https"
     print()
     print("  Webapp prête. Sur le téléphone / la tablette (même Wi-Fi), ouvrir :")
-    print(f"     http://{ip_locale()}:{PORT}")
+    print(f"     {schema}://{ip_locale()}:{PORT}")
+    if schema == "http":
+        print("  (http : pas de mode hors ligne ni d'installation, voir README)")
     print()
     print("  Laisser cette fenêtre ouverte. Ctrl+C pour arrêter.")
     try:
