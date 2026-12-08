@@ -27,5 +27,6 @@ Pour tout réindexer, supprimer `titres.json`.
 ## Structure
 
 - `index.html` — interface (HTML/CSS/JS, sans framework)
+- `chants.mjs` — index des chants, extraction des titres et recherche, sans lien avec l’interface (réutilisable depuis React)
 - `serveur.py` — petit serveur Python (bibliothèque standard uniquement)
 - `pdfjs/` — PDF.js 4.10.38 (Mozilla, licence Apache 2.0), rendu des PDF

@@ -250,7 +250,13 @@
 
 <script type="module">
 import * as pdfjsLib from './pdfjs/pdf.min.mjs';
+import { creerIndex, NOMS_LIVRES } from './chants.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.min.mjs';
+const OPTIONS_PDF = {
+  cMapUrl: './pdfjs/cmaps/',
+  cMapPacked: true,
+  standardFontDataUrl: './pdfjs/standard_fonts/',
+};
 
 const MAX_CHIFFRES = 4;
 let numero = '';
@@ -261,127 +267,16 @@ const pagesEl = document.getElementById('pages');
 const retourBtn = document.getElementById('retour');
 const messageEl = document.getElementById('message');
 
-const NOMS_LIVRES = { antema: 'Antema', ff: 'FF', ffpm: 'FFPM', tsanta: 'Tsanta' };
-const ORDRE_LIVRES = ['ffpm', 'ff', 'antema', 'tsanta'];
-
-/* ---------- Index des chants (servi par serveur.py) ---------- */
-// chants : Map "livre/numero" -> { livre, numero, titre, ton } ; titre === null : pas encore indexé.
-let chants = null;
-const cle = (livre, num) => `${livre}/${Number(num)}`;
-
-async function chargerIndex() {
-  try {
-    const rep = await fetch('api/chants', { cache: 'no-store' });
-    if (!rep.ok) throw new Error(rep.status);
-    const { chants: liste } = await rep.json();
-    chants = new Map(liste.map((c) => [cle(c.livre, c.numero), c]));
+/* ---------- Index des chants (voir chants.mjs) ---------- */
+const index = creerIndex({
+  pdfjsLib,
+  optionsPdf: OPTIONS_PDF,
+  enPause: () => document.body.classList.contains('lecture'),
+  onChange: () => {
     afficherNumero();
-    if (document.body.classList.contains('cherche')) chercher();
-    indexerEnFond();
-  } catch (err) {
-    console.warn('Index des chants indisponible', err);
-  }
-}
-
-/* ---------- Extraction du titre (logique reprise de l'ancien backend Node) ---------- */
-// Le titre est la ligne « <préfixe><numéro>. <titre> » en tête du PDF :
-// FFPM « 12. », FF « FF12. », Antema « ANTEMA 3. », Tsanta « TSANTA 7. ».
-const PREFIXES = { ffpm: '', ff: 'FF\\s*', antema: 'ANTEMA\\s*', tsanta: 'TSANTA\\s*' };
-
-function trouverTitre(items, livre, num) {
-  const motif = new RegExp(`(?:^|[^0-9A-Za-z])${PREFIXES[livre]}0*${Number(num)}\\s*\\.(.*)$`, 'i');
-  for (let i = 0; i < items.length; i++) {
-    const m = items[i].str.match(motif);
-    if (!m) continue;
-    let titre = m[1].trim();
-    // Titre dans l'élément de texte suivant si la ligne a été coupée après le point.
-    for (let j = i + 1; !titre && j < items.length && j <= i + 3; j++) titre = items[j].str.trim();
-    if (titre) return titre.replace(/\s+/g, ' ');
-  }
-  return '';
-}
-
-function trouverTon(items) {
-  // « Do dia G », « Do dia Eb »… (la note peut être coupée en deux éléments : « E » + « b »).
-  for (let i = 0; i < items.length; i++) {
-    const texte = items[i].str + ' ' + (items[i + 1] ? items[i + 1].str : '');
-    const m = texte.match(/\bdo\s*dia\s*([A-G])\s*([b#♭♯](?![a-z]))?/i);
-    if (m) return m[1].toUpperCase() + (m[2] || '');
-  }
-  return '';
-}
-
-async function extraireInfos(doc, livre, num) {
-  let items = [];
-  // Le titre est en haut de la première page ; on lit au plus 2 pages.
-  for (let p = 1; p <= Math.min(doc.numPages, 2); p++) {
-    const page = await doc.getPage(p);
-    const contenu = await page.getTextContent();
-    items = items.concat(contenu.items.filter((it) => typeof it.str === 'string'));
-    const titre = trouverTitre(items, livre, num);
-    if (titre) return { titre, ton: trouverTon(items) };
-  }
-  return { titre: '', ton: trouverTon(items) };
-}
-
-/* Envoi groupé des titres extraits au serveur (cache titres.json) */
-let aEnvoyer = [];
-let minuterieEnvoi;
-function memoriserTitre(livre, num, infos) {
-  const c = chants && chants.get(cle(livre, num));
-  if (!c) return;
-  c.titre = infos.titre;
-  c.ton = infos.ton;
-  aEnvoyer.push({ livre, numero: Number(num), titre: infos.titre, ton: infos.ton });
-  clearTimeout(minuterieEnvoi);
-  if (aEnvoyer.length >= 20) envoyerTitres();
-  else minuterieEnvoi = setTimeout(envoyerTitres, 1500);
-}
-async function envoyerTitres() {
-  if (!aEnvoyer.length) return;
-  const lot = aEnvoyer;
-  aEnvoyer = [];
-  try {
-    await fetch('api/titres', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titres: lot }),
-    });
-  } catch (err) {
-    console.warn('Envoi des titres impossible', err);
-  }
-}
-
-/* Indexation en arrière-plan des PDF dont le titre n'est pas encore connu.
-   Un seul PDF à la fois, en pause pendant la lecture d'un chant. */
-let indexationEnCours = false;
-const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-async function indexerEnFond() {
-  if (indexationEnCours || !chants) return;
-  indexationEnCours = true;
-  try {
-    for (const c of chants.values()) {
-      if (c.titre !== null) continue;
-      while (document.body.classList.contains('lecture') || document.hidden) await attendre(1000);
-      if (c.titre !== null) continue; // indexé entre-temps (ouvert par l'utilisateur)
-      let doc;
-      try {
-        doc = await pdfjsLib.getDocument({ url: `pdf/${c.livre}/${c.numero}.pdf`, ...OPTIONS_PDF }).promise;
-        memoriserTitre(c.livre, c.numero, await extraireInfos(doc, c.livre, c.numero));
-      } catch (err) {
-        console.warn(`Indexation ${c.livre} ${c.numero} impossible`, err);
-        c.titre = ''; // ne pas réessayer pendant cette session
-      } finally {
-        if (doc) doc.destroy();
-      }
-      majEtatIndex();
-      await attendre(30);
-    }
-  } finally {
-    indexationEnCours = false;
-    envoyerTitres();
-  }
-}
+    if (document.body.classList.contains('cherche')) majRecherche();
+  },
+});
 
 /* ---------- Pavé numérique ---------- */
 function afficherNumero() {
@@ -397,9 +292,9 @@ function afficherNumero() {
   // Titre de chaque livre pour le numéro tapé, avant d'ouvrir le PDF.
   for (const b of livres.querySelectorAll('.livre')) {
     const sous = b.querySelector('.sous');
-    const c = numero && chants ? chants.get(cle(b.dataset.livre, numero)) : null;
-    b.classList.toggle('absent', Boolean(numero && chants && !c));
-    sous.textContent = !numero || !chants ? '' : !c ? '—' : c.titre === null ? '…' : c.titre;
+    const c = numero && index.pret ? index.get(b.dataset.livre, numero) : null;
+    b.classList.toggle('absent', Boolean(numero && index.pret && !c));
+    sous.textContent = !numero || !index.pret ? '' : !c ? '—' : c.titre === null ? '…' : c.titre;
   }
 }
 
@@ -446,12 +341,6 @@ let docCourant = null;
 let observateur = null;
 let jeton = 0;
 
-const OPTIONS_PDF = {
-  cMapUrl: './pdfjs/cmaps/',
-  cMapPacked: true,
-  standardFontDataUrl: './pdfjs/standard_fonts/',
-};
-
 async function ouvrir(livre, num) {
   const monJeton = ++jeton;
   document.body.classList.add('charge');
@@ -463,10 +352,7 @@ async function ouvrir(livre, num) {
     docCourant = doc;
     await preparerPages(doc);
 
-    const c = chants && chants.get(cle(livre, num));
-    if (c && c.titre === null) {
-      extraireInfos(doc, livre, num).then((infos) => memoriserTitre(livre, num, infos)).catch(() => {});
-    }
+    index.surDocumentOuvert(doc, livre, num);
 
     document.body.classList.add('lecture');
     window.scrollTo(0, 0);
@@ -558,8 +444,6 @@ window.addEventListener('popstate', () => {
 /* ---------- Recherche ---------- */
 const champ = document.getElementById('champ');
 const resultatsEl = document.getElementById('resultats');
-const normaliser = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
 function ouvrirRecherche(empiler = true) {
   if (empiler) history.pushState({ recherche: true }, '');
   document.body.classList.add('cherche');
@@ -573,21 +457,20 @@ function fermerRecherche(depiler = true) {
   if (depiler && history.state && history.state.recherche) history.back();
 }
 
-function majEtatIndex() {
-  const etat = resultatsEl.querySelector('.etat-index');
-  if (etat) etat.textContent = texteEtatIndex();
-}
 function texteEtatIndex() {
-  if (!chants) return 'Liste des chants indisponible.';
-  const total = chants.size;
-  const faits = [...chants.values()].filter((c) => c.titre !== null).length;
+  const { faits, total } = index.progression();
   return faits < total
     ? `Titres indexés : ${faits} / ${total}. Les autres arrivent en arrière-plan.`
     : `${total} chants disponibles.`;
 }
 
+// Pendant l'indexation, on ne redessine que la ligne d'état (pas la liste sous le doigt).
+function majRecherche() {
+  const etat = resultatsEl.querySelector('.etat-index');
+  if (etat) etat.textContent = texteEtatIndex();
+}
+
 function chercher() {
-  const q = normaliser(champ.value.trim());
   resultatsEl.innerHTML = '';
   const etat = (texte, classe = '') => {
     const li = document.createElement('li');
@@ -595,28 +478,13 @@ function chercher() {
     li.textContent = texte;
     resultatsEl.appendChild(li);
   };
-  if (!chants) return etat('Liste des chants indisponible (serveur trop ancien ?).');
-  if (!q) return etat(texteEtatIndex(), 'etat-index');
-
-  const mots = q.split(/\s+/);
-  const trouves = [];
-  for (const c of chants.values()) {
-    const titre = normaliser(c.titre || '');
-    const texte = `${normaliser(NOMS_LIVRES[c.livre])} ${c.numero} ${titre}`;
-    const tokens = texte.split(/[^a-z0-9]+/);
-    // Chaque mot doit apparaître ; un nombre doit correspondre exactement au numéro.
-    const ok = mots.every((m) => (/^\d+$/.test(m) ? String(c.numero) === String(Number(m)) || tokens.includes(m) : texte.includes(m)));
-    if (!ok) continue;
-    const rang = /^\d+$/.test(q) && c.numero === Number(q) ? 0 : titre.startsWith(q) ? 1 : 2;
-    trouves.push({ c, rang });
-  }
-  trouves.sort((a, b) => a.rang - b.rang
-    || ORDRE_LIVRES.indexOf(a.c.livre) - ORDRE_LIVRES.indexOf(b.c.livre)
-    || a.c.numero - b.c.numero);
+  if (!index.pret) return etat('Liste des chants indisponible (serveur trop ancien ?).');
+  if (!champ.value.trim()) return etat(texteEtatIndex(), 'etat-index');
+  const trouves = index.chercher(champ.value);
   if (!trouves.length) return etat('Aucun chant trouvé.');
 
   const frag = document.createDocumentFragment();
-  for (const { c } of trouves.slice(0, 100)) {
+  for (const c of trouves.slice(0, 100)) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.dataset.livre = c.livre;
@@ -668,7 +536,7 @@ resultatsEl.addEventListener('click', (e) => {
   });
 });
 
-chargerIndex();
+index.charger().catch((err) => console.warn('Index des chants indisponible', err));
 
 /* Le bouton retour s'efface pendant la lecture, réapparaît au toucher */
 let minuterieRetour;
