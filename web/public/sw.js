@@ -26,7 +26,6 @@ const APP = [
   'icones/icone-512.png',
   'icones/icone-maskable-512.png',
   'icones/apple-touch-icon.png',
-  'favicon.svg',
   ...ASSETS,
 ];
 

@@ -3,15 +3,17 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
 
+export { pdfjsLib }
 export type PDFDocumentProxy = pdfjsLib.PDFDocumentProxy
 
-export function chargerPdf(livre: string, numero: string) {
-  return pdfjsLib.getDocument({
-    url: `pdf/${livre}/${numero}.pdf`,
-    cMapUrl: './pdfjs/cmaps/',
-    cMapPacked: true,
-    standardFontDataUrl: './pdfjs/standard_fonts/',
-  }).promise
+export const OPTIONS_PDF = {
+  cMapUrl: './pdfjs/cmaps/',
+  cMapPacked: true,
+  standardFontDataUrl: './pdfjs/standard_fonts/',
+}
+
+export function chargerPdf(livre: string, numero: string | number) {
+  return pdfjsLib.getDocument({ url: `pdf/${livre}/${numero}.pdf`, ...OPTIONS_PDF }).promise
 }
 
 /** Échelle de rendu : plus fine que l'écran pour rester net au zoom, bornée pour iOS. */

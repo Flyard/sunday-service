@@ -1,20 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { echelleRendu, type PDFDocumentProxy } from '@/lib/pdf'
 import { cn } from '@/lib/utils'
 
+/** Navigation dans le programme du culte, quand le chant en fait partie. */
+export type NavProgramme = {
+  titre: string
+  rang: number
+  total: number
+  onVoisin: (sens: -1 | 1) => void
+}
+
 type Props = {
   doc: PDFDocumentProxy
   onRetour: () => void
+  nav?: NavProgramme
 }
 
 type Taille = { largeur: number; hauteur: number }
 
-export function Lecteur({ doc, onRetour }: Props) {
+export function Lecteur({ doc, onRetour, nav }: Props) {
   const [tailles, setTailles] = useState<Taille[]>([])
   const discret = useRetourDiscret()
+  const geste = useBalayage(nav?.onVoisin)
 
   // Taille de chaque page (rapide) pour réserver la place, puis rendu à la demande.
   useEffect(() => {
@@ -46,9 +56,47 @@ export function Lecteur({ doc, onRetour }: Props) {
       >
         <ChevronLeft className="size-7" />
       </Button>
-      {tailles.map((t, i) => (
-        <Page key={i} doc={doc} numero={i + 1} taille={t} />
-      ))}
+      <div {...geste}>
+        {tailles.map((t, i) => (
+          <Page key={i} doc={doc} numero={i + 1} taille={t} />
+        ))}
+      </div>
+      {nav && (
+        <nav
+          aria-label="Programme"
+          className={cn(
+            'fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-background/70 p-1 text-white backdrop-blur-md transition-opacity duration-300',
+            discret && 'opacity-25',
+          )}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-12 rounded-full hover:bg-white/10"
+            disabled={nav.rang === 1}
+            onClick={() => nav.onVoisin(-1)}
+            aria-label="Chant précédent"
+          >
+            <ChevronLeft className="size-7" />
+          </Button>
+          <div className="min-w-[120px] px-1.5 text-center text-[15px] font-semibold whitespace-nowrap tabular-nums">
+            {nav.titre}
+            <small className="block text-xs font-medium opacity-70">
+              {nav.rang} / {nav.total}
+            </small>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-12 rounded-full hover:bg-white/10"
+            disabled={nav.rang === nav.total}
+            onClick={() => nav.onVoisin(1)}
+            aria-label="Chant suivant"
+          >
+            <ChevronRight className="size-7" />
+          </Button>
+        </nav>
+      )}
     </section>
   )
 }
@@ -119,4 +167,38 @@ function useRetourDiscret() {
     }
   }, [])
   return discret
+}
+
+/**
+ * Balayage horizontal d'un doigt : gauche = suivant, droite = précédent.
+ * Ignoré pendant un zoom à deux doigts ou quand la page est zoomée.
+ */
+function useBalayage(onVoisin?: (sens: -1 | 1) => void) {
+  const depart = useRef<{ x: number; y: number; t: number } | null>(null)
+  if (!onVoisin) return {}
+  return {
+    onTouchStart(e: React.TouchEvent) {
+      if (e.touches.length !== 1) {
+        depart.current = null
+        return
+      }
+      const t = e.touches[0]
+      depart.current = { x: t.clientX, y: t.clientY, t: Date.now() }
+    },
+    onTouchMove(e: React.TouchEvent) {
+      if (e.touches.length > 1) depart.current = null
+    },
+    onTouchEnd(e: React.TouchEvent) {
+      const d = depart.current
+      depart.current = null
+      if (!d || e.changedTouches.length !== 1) return
+      const t = e.changedTouches[0]
+      const dx = t.clientX - d.x
+      const dy = t.clientY - d.y
+      if ((window.visualViewport?.scale ?? 1) > 1.05) return
+      if (Math.abs(dx) > 70 && Math.abs(dx) > 1.8 * Math.abs(dy) && Date.now() - d.t < 700) {
+        onVoisin(dx < 0 ? 1 : -1)
+      }
+    },
+  }
 }

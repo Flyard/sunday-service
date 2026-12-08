@@ -1,17 +1,29 @@
 import { useState } from 'react'
+import { ListMusic, Search } from 'lucide-react'
 
-import { ChoixLivre } from '@/components/ChoixLivre'
+import { ChoixLivre, type InfoLivre } from '@/components/ChoixLivre'
 import { Pave } from '@/components/Pave'
-import type { LivreId } from '@/lib/livres'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import type { IndexChants } from '@/lib/chants'
+import { LIVRES, type LivreId } from '@/lib/livres'
 import { cn } from '@/lib/utils'
 
 const MAX_CHIFFRES = 4
 
+const LARGEUR = 'w-[min(92vw,420px)] landscape:min-[700px]:col-span-2 landscape:min-[700px]:w-full'
+
 type Props = {
-  onOuvrir: (livre: LivreId, numero: string) => void
+  /** Renvoie true si le numéro a été pris (ouvert ou ajouté), false pour refuser. */
+  onChoix: (livre: LivreId, numero: string) => boolean | Promise<boolean>
+  modeAjout: boolean
+  nbChants: number
+  onOuvrirProgramme: () => void
+  onOuvrirRecherche: () => void
+  index: IndexChants
 }
 
-export function Saisie({ onOuvrir }: Props) {
+export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvrirRecherche, index }: Props) {
   const [numero, setNumero] = useState('')
   const [secousse, setSecousse] = useState(0)
 
@@ -26,10 +38,19 @@ export function Saisie({ onOuvrir }: Props) {
     setNumero(numero + c)
   }
 
-  function choisir(livre: LivreId) {
+  // Titre de chaque livre pour le numéro tapé, avant d'ouvrir le PDF.
+  const infos: Partial<Record<LivreId, InfoLivre>> = {}
+  if (numero && index.pret) {
+    for (const l of LIVRES) {
+      const c = index.get(l.id, numero)
+      infos[l.id] = { absent: !c, sous: !c ? '—' : c.titre === null ? '…' : c.titre }
+    }
+  }
+
+  async function choisir(livre: LivreId) {
     if (!numero) return secouer()
-    onOuvrir(livre, numero)
-    setNumero('')
+    if (await onChoix(livre, numero)) setNumero('')
+    else if (modeAjout) secouer()
   }
 
   return (
@@ -41,6 +62,43 @@ export function Saisie({ onOuvrir }: Props) {
         'landscape:min-[700px]:grid landscape:min-[700px]:grid-cols-[auto_auto] landscape:min-[700px]:content-center landscape:min-[700px]:gap-x-10 landscape:min-[700px]:gap-y-7',
       )}
     >
+      {modeAjout ? (
+        <div
+          className={cn(
+            LARGEUR,
+            'flex items-center justify-between gap-2.5 rounded-[14px] bg-primary/15 py-2 pr-2 pl-4 font-semibold text-primary',
+          )}
+        >
+          <span>Choisir un numéro puis un livre</span>
+          <Button className="h-9 rounded-[10px] font-bold" onClick={onOuvrirProgramme}>
+            Terminé
+          </Button>
+        </div>
+      ) : (
+        <div className={cn(LARGEUR, 'flex gap-2.5')}>
+          <Button
+            variant="secondary"
+            className="h-12 flex-1 rounded-[14px] text-[17px] font-semibold active:bg-accent"
+            onClick={onOuvrirProgramme}
+          >
+            <ListMusic className="size-5" />
+            Programme du culte
+            {nbChants > 0 && (
+              <Badge className="h-[26px] min-w-[26px] rounded-full text-[15px] font-bold">{nbChants}</Badge>
+            )}
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            className="size-12 rounded-[14px] text-muted-foreground active:bg-accent"
+            onClick={onOuvrirRecherche}
+            aria-label="Rechercher un chant"
+          >
+            <Search className="size-6" />
+          </Button>
+        </div>
+      )}
+
       <div
         key={secousse}
         className={cn(
@@ -66,6 +124,7 @@ export function Saisie({ onOuvrir }: Props) {
       <ChoixLivre
         className="w-[min(92vw,420px)] landscape:min-[700px]:w-[min(36vw,300px)] landscape:min-[700px]:grid-cols-1 landscape:min-[700px]:content-center"
         actif={numero !== ''}
+        infos={infos}
         onChoix={choisir}
       />
     </section>

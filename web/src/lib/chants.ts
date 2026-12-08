@@ -1,8 +1,8 @@
 /**
  * Index des chants : liste servie par serveur.py + extraction des titres avec PDF.js.
- * Module sans dépendance à l'interface, réutilisable tel quel depuis React :
+ * Module sans dépendance à l'interface (utilisé par hooks/use-index-chants.ts) :
  *
- *   import { creerIndex } from './chants.mjs';
+ *   import { creerIndex } from '@/lib/chants';
  *   const index = creerIndex({ pdfjsLib, optionsPdf, onChange: () => setVersion((v) => v + 1),
  *                              enPause: () => lectureEnCours });
  *   await index.charger();          // GET api/chants, puis indexation en arrière-plan
@@ -10,15 +10,25 @@
  *   index.chercher('fanahy');       // [{ livre, numero, titre, ton }, ...]
  */
 
-export const NOMS_LIVRES = { antema: 'Antema', ff: 'FF', ffpm: 'FFPM', tsanta: 'Tsanta' };
-export const ORDRE_LIVRES = ['ffpm', 'ff', 'antema', 'tsanta'];
+import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
+import type { TextItem } from 'pdfjs-dist/types/src/display/api'
+
+import type { LivreId } from '@/lib/livres'
+
+type PdfjsLib = typeof import('pdfjs-dist')
+
+/** titre === null : pas encore indexé ; '' : titre introuvable dans le PDF. */
+export type InfoChant = { livre: LivreId; numero: number; titre: string | null; ton: string }
+
+export const NOMS_LIVRES: Record<LivreId, string> = { antema: 'Antema', ff: 'FF', ffpm: 'FFPM', tsanta: 'Tsanta' };
+export const ORDRE_LIVRES: LivreId[] = ['ffpm', 'ff', 'antema', 'tsanta'];
 
 /* ---------- Extraction du titre (logique reprise de l'ancien backend Node) ---------- */
 // Le titre est la ligne « <préfixe><numéro>. <titre> » en tête du PDF :
 // FFPM « 12. », FF « FF12. », Antema « ANTEMA 3. », Tsanta « TSANTA 7. ».
-const PREFIXES = { ffpm: '', ff: 'FF\\s*', antema: 'ANTEMA\\s*', tsanta: 'TSANTA\\s*' };
+const PREFIXES: Record<LivreId, string> = { ffpm: '', ff: 'FF\\s*', antema: 'ANTEMA\\s*', tsanta: 'TSANTA\\s*' };
 
-export function trouverTitre(items, livre, num) {
+export function trouverTitre(items: TextItem[], livre: LivreId, num: number | string) {
   const motif = new RegExp(`(?:^|[^0-9A-Za-z])${PREFIXES[livre]}0*${Number(num)}\\s*\\.(.*)$`, 'i');
   for (let i = 0; i < items.length; i++) {
     const m = items[i].str.match(motif);
@@ -31,7 +41,7 @@ export function trouverTitre(items, livre, num) {
   return '';
 }
 
-export function trouverTon(items) {
+export function trouverTon(items: TextItem[]) {
   // « Do dia G », « Do dia Eb »… (la note peut être coupée en deux éléments : « E » + « b »).
   for (let i = 0; i < items.length; i++) {
     const texte = items[i].str + ' ' + (items[i + 1] ? items[i + 1].str : '');
@@ -42,34 +52,46 @@ export function trouverTon(items) {
 }
 
 /** Titre et tonalité d'un document PDF.js déjà ouvert. */
-export async function extraireInfos(doc, livre, num) {
-  let items = [];
+export async function extraireInfos(doc: PDFDocumentProxy, livre: LivreId, num: number | string) {
+  let items: TextItem[] = [];
   // Le titre est en haut de la première page ; on lit au plus 2 pages.
   for (let p = 1; p <= Math.min(doc.numPages, 2); p++) {
     const page = await doc.getPage(p);
     const contenu = await page.getTextContent();
-    items = items.concat(contenu.items.filter((it) => typeof it.str === 'string'));
+    items = items.concat(contenu.items.filter((it): it is TextItem => 'str' in it && typeof it.str === 'string'));
     const titre = trouverTitre(items, livre, num);
     if (titre) return { titre, ton: trouverTon(items) };
   }
   return { titre: '', ton: trouverTon(items) };
 }
 
-const normaliser = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const cle = (livre, num) => `${livre}/${Number(num)}`;
-const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const normaliser = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const cle = (livre: LivreId, num: number | string) => `${livre}/${Number(num)}`;
+const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = () => {}, enPause = () => false }) {
+type OptionsIndex = {
+  pdfjsLib: PdfjsLib
+  optionsPdf?: Partial<DocumentInitParameters>
+  base?: string
+  onChange?: () => void
+  enPause?: () => boolean
+}
+
+type Infos = { titre: string; ton: string }
+
+export type IndexChants = ReturnType<typeof creerIndex>
+
+export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = () => {}, enPause = () => false }: OptionsIndex) {
   // Map "livre/numero" -> { livre, numero, titre, ton } ; titre === null : pas encore indexé.
-  let chants = null;
-  let aEnvoyer = [];
-  let minuterieEnvoi;
+  let chants: Map<string, InfoChant> | null = null;
+  let aEnvoyer: { livre: LivreId; numero: number; titre: string; ton: string }[] = [];
+  let minuterieEnvoi: ReturnType<typeof setTimeout> | undefined;
   let indexationEnCours = false;
 
   async function charger() {
     const rep = await fetch(`${base}api/chants`, { cache: 'no-store' });
     if (!rep.ok) throw new Error(`api/chants : ${rep.status}`);
-    const { chants: liste } = await rep.json();
+    const { chants: liste } = (await rep.json()) as { chants: InfoChant[] };
     chants = new Map(liste.map((c) => [cle(c.livre, c.numero), c]));
     onChange();
     indexerEnFond();
@@ -90,7 +112,7 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
     }
   }
 
-  function memoriser(livre, num, infos) {
+  function memoriser(livre: LivreId, num: number | string, infos: Infos) {
     const c = chants && chants.get(cle(livre, num));
     if (!c) return;
     c.titre = infos.titre;
@@ -103,7 +125,7 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
   }
 
   /** À appeler quand l'interface ouvre un PDF : récupère le titre s'il manque. */
-  function surDocumentOuvert(doc, livre, num) {
+  function surDocumentOuvert(doc: PDFDocumentProxy, livre: LivreId, num: number | string) {
     const c = chants && chants.get(cle(livre, num));
     if (c && c.titre === null) {
       extraireInfos(doc, livre, num).then((infos) => memoriser(livre, num, infos)).catch(() => {});
@@ -120,7 +142,7 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
         if (c.titre !== null) continue;
         while (enPause() || document.hidden) await attendre(1000);
         if (c.titre !== null) continue; // indexé entre-temps (ouvert par l'utilisateur)
-        let doc;
+        let doc: PDFDocumentProxy | undefined;
         try {
           doc = await pdfjsLib.getDocument({ url: `${base}pdf/${c.livre}/${c.numero}.pdf`, ...optionsPdf }).promise;
           memoriser(c.livre, c.numero, await extraireInfos(doc, c.livre, c.numero));
@@ -140,12 +162,12 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
   }
 
   /** Recherche par titre et/ou numéro, accents ignorés. */
-  function chercher(requete) {
+  function chercher(requete: string): InfoChant[] {
     if (!chants) return [];
     const q = normaliser(requete.trim());
     if (!q) return [];
     const mots = q.split(/\s+/);
-    const trouves = [];
+    const trouves: { c: InfoChant; rang: number }[] = [];
     for (const c of chants.values()) {
       const titre = normaliser(c.titre || '');
       const texte = `${normaliser(NOMS_LIVRES[c.livre])} ${c.numero} ${titre}`;
@@ -167,7 +189,7 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
     chercher,
     surDocumentOuvert,
     get pret() { return chants !== null; },
-    get: (livre, num) => (chants ? chants.get(cle(livre, num)) : undefined),
+    get: (livre: LivreId, num: number | string) => (chants ? chants.get(cle(livre, num)) : undefined),
     tous: () => (chants ? [...chants.values()] : []),
     progression: () => {
       const tous = chants ? [...chants.values()] : [];

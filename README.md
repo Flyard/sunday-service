@@ -25,7 +25,7 @@ Autre dossier ou autre port : `python serveur.py "D:\chemin\vers\tiona" 8080`
 
 Le serveur liste les PDF présents dans `tiona/<livre>/` (`/api/chants`). Quand on tape un numéro,
 chaque bouton de livre affiche le titre du chant (ou `—` s'il n'existe pas dans ce livre).
-La loupe en haut à droite ouvre une recherche par titre ou numéro (accents ignorés).
+La loupe, à côté de « Programme du culte », ouvre une recherche par titre ou numéro (accents ignorés).
 
 Les titres sont lus dans les PDF par la webapp elle-même (PDF.js, ligne `12. Titre`, `FF12. Titre`,
 `ANTEMA 3. Titre`, `TSANTA 7. Titre`, plus la tonalité `Do dia …`), en arrière-plan à la première
