@@ -13,8 +13,8 @@
  * chaque nouvelle compilation, l'ancien cache d'app est supprimé. Le cache des
  * PDF est conservé.
  */
-const VERSION = '5f4bdab711';
-const ASSETS = ["assets/index-BynMg_ZB.js","assets/index-sAPQUOIQ.css","assets/pdf.worker.min-yatZIOMy.mjs"];
+const VERSION = '6d6b603d0e';
+const ASSETS = ["assets/index-DJJDHOYK.js","assets/index-oGjIU_v8.css","assets/pdf.worker.min-yatZIOMy.mjs"];
 const CACHE_APP = `tiona-app-${VERSION}`;
 const CACHE_PDFJS = 'tiona-pdfjs-4.10.38';
 const CACHE_PDF = 'tiona-pdf';
