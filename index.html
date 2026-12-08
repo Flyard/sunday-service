@@ -84,12 +84,71 @@
     height: clamp(54px, 8.5dvh, 80px);
     border-radius: var(--radius);
     background: var(--accent); color: var(--accent-text);
-    font-size: clamp(18px, 3dvh, 24px); font-weight: 700;
-    text-transform: uppercase; letter-spacing: .06em;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 10px; min-width: 0;
     transition: transform .08s, opacity .15s;
   }
+  .livre .nom {
+    font-size: clamp(18px, 3dvh, 24px); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .livre .sous {
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: clamp(12px, 1.8dvh, 15px); font-weight: 500; opacity: .8;
+  }
+  .livre .sous:empty { display: none; }
   .livre:active { transform: scale(.96); }
-  .livres.inactif .livre { opacity: .35; }
+  .livres.inactif .livre, .livre.absent { opacity: .35; }
+
+  /* ---------- Recherche ---------- */
+  #ouvrir-recherche {
+    position: fixed; z-index: 5;
+    top: max(12px, env(safe-area-inset-top)); right: 12px;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--key); color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #ouvrir-recherche:active { background: var(--key-active); }
+  body.lecture #ouvrir-recherche { display: none; }
+  #recherche {
+    position: fixed; inset: 0; z-index: 15; display: none;
+    flex-direction: column; background: var(--bg);
+    padding: max(12px, env(safe-area-inset-top)) 12px 0;
+  }
+  body.cherche #recherche { display: flex; }
+  .barre-recherche { display: flex; gap: 8px; width: min(100%, 640px); margin: 0 auto; }
+  #champ {
+    flex: 1; min-width: 0; height: 52px; padding: 0 16px;
+    border: 0; border-radius: 14px; outline: none;
+    background: var(--key); color: var(--text);
+    font: inherit; font-size: 18px;
+    -webkit-user-select: text; user-select: text;
+  }
+  #champ::placeholder { color: var(--muted); }
+  #fermer-recherche {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: var(--key); font-size: 22px; color: var(--muted);
+  }
+  #resultats {
+    list-style: none; margin: 10px auto 0; padding: 0 0 max(16px, env(safe-area-inset-bottom));
+    width: min(100%, 640px); flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  #resultats li button {
+    width: 100%; display: flex; align-items: center; gap: 12px;
+    padding: 12px 8px; background: none; text-align: left;
+    border-bottom: 1px solid #23262d;
+  }
+  #resultats li button:active { background: var(--key); }
+  .ref {
+    flex: none; min-width: 84px; padding: 6px 8px; border-radius: 10px;
+    background: var(--accent); color: var(--accent-text);
+    font-size: 14px; font-weight: 700; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .intitule { flex: 1; min-width: 0; font-size: 17px; line-height: 1.3; }
+  .intitule.inconnu { color: var(--muted); font-style: italic; }
+  .ton { flex: none; color: var(--muted); font-size: 14px; }
+  .etat-recherche { color: var(--muted); text-align: center; padding: 24px 12px; font-size: 15px; }
 
   /* Tablette en paysage : pavé et livres côte à côte */
   @media (orientation: landscape) and (min-width: 700px) {
@@ -293,11 +352,23 @@
   </div>
 
   <div class="livres inactif" id="livres">
-    <button class="livre" data-livre="antema">Antema</button>
-    <button class="livre" data-livre="ff">FF</button>
-    <button class="livre" data-livre="ffpm">FFPM</button>
-    <button class="livre" data-livre="tsanta">Tsanta</button>
+    <button class="livre" data-livre="antema"><span class="nom">Antema</span><span class="sous"></span></button>
+    <button class="livre" data-livre="ff"><span class="nom">FF</span><span class="sous"></span></button>
+    <button class="livre" data-livre="ffpm"><span class="nom">FFPM</span><span class="sous"></span></button>
+    <button class="livre" data-livre="tsanta"><span class="nom">Tsanta</span><span class="sous"></span></button>
   </div>
+</section>
+
+<button id="ouvrir-recherche" aria-label="Rechercher un chant">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+</button>
+
+<section id="recherche" role="dialog" aria-label="Recherche">
+  <div class="barre-recherche">
+    <input id="champ" type="search" placeholder="Titre ou numéro…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button id="fermer-recherche" aria-label="Fermer la recherche">✕</button>
+  </div>
+  <ul id="resultats"></ul>
 </section>
 
 <section id="lecteur">
@@ -328,7 +399,13 @@
 
 <script type="module">
 import * as pdfjsLib from './pdfjs/pdf.min.mjs';
+import { creerIndex, NOMS_LIVRES } from './chants.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.min.mjs';
+const OPTIONS_PDF = {
+  cMapUrl: './pdfjs/cmaps/',
+  cMapPacked: true,
+  standardFontDataUrl: './pdfjs/standard_fonts/',
+};
 
 const MAX_CHIFFRES = 4;
 let numero = '';
@@ -338,6 +415,17 @@ const livres = document.getElementById('livres');
 const pagesEl = document.getElementById('pages');
 const retourBtn = document.getElementById('retour');
 const messageEl = document.getElementById('message');
+
+/* ---------- Index des chants (voir chants.mjs) ---------- */
+const index = creerIndex({
+  pdfjsLib,
+  optionsPdf: OPTIONS_PDF,
+  enPause: () => document.body.classList.contains('lecture'),
+  onChange: () => {
+    afficherNumero();
+    if (document.body.classList.contains('cherche')) majRecherche();
+  },
+});
 
 /* ---------- Pavé numérique ---------- */
 function afficherNumero() {
@@ -349,6 +437,13 @@ function afficherNumero() {
     ecran.textContent = 'Numéro';
     ecran.classList.add('vide');
     livres.classList.add('inactif');
+  }
+  // Titre de chaque livre pour le numéro tapé, avant d'ouvrir le PDF.
+  for (const b of livres.querySelectorAll('.livre')) {
+    const sous = b.querySelector('.sous');
+    const c = numero && index.pret ? index.get(b.dataset.livre, numero) : null;
+    b.classList.toggle('absent', Boolean(numero && index.pret && !c));
+    sous.textContent = !numero || !index.pret ? '' : !c ? '—' : c.titre === null ? '…' : c.titre;
   }
 }
 
@@ -407,17 +502,14 @@ async function ouvrir(livre, num) {
   let reussi = false;
   document.body.classList.add('charge');
   try {
-    const doc = await pdfjsLib.getDocument({
-      url: `pdf/${livre}/${num}.pdf`,
-      cMapUrl: './pdfjs/cmaps/',
-      cMapPacked: true,
-      standardFontDataUrl: './pdfjs/standard_fonts/',
-    }).promise;
+    const doc = await pdfjsLib.getDocument({ url: `pdf/${livre}/${num}.pdf`, ...OPTIONS_PDF }).promise;
     if (monJeton !== jeton) { doc.destroy(); reussi = null; return; } // remplacé par une ouverture plus récente
 
     fermerDocument();
     docCourant = doc;
     await preparerPages(doc);
+
+    index.surDocumentOuvert(doc, livre, num);
 
     const dejaEnLecture = document.body.classList.contains('lecture');
     document.body.classList.add('lecture');
@@ -439,6 +531,7 @@ async function ouvrir(livre, num) {
     } else {
       message('Impossible d’ouvrir ce PDF');
     }
+    return false;
   } finally {
     if (monJeton === jeton) document.body.classList.remove('charge');
   }
@@ -510,7 +603,108 @@ retourBtn.addEventListener('click', () => {
 window.addEventListener('popstate', () => {
   if (document.body.classList.contains('lecture')) quitterLecture();
   else if (document.body.classList.contains('programme-ouvert')) fermerProgramme(false);
+  // Retour depuis un chant ouvert via la recherche : on retrouve les résultats.
+  if (history.state && history.state.recherche) ouvrirRecherche(false);
+  else fermerRecherche(false);
 });
+
+/* ---------- Recherche ---------- */
+const champ = document.getElementById('champ');
+const resultatsEl = document.getElementById('resultats');
+function ouvrirRecherche(empiler = true) {
+  if (empiler) history.pushState({ recherche: true }, '');
+  document.body.classList.add('cherche');
+  chercher();
+  if (empiler) champ.focus();
+}
+function fermerRecherche(depiler = true) {
+  if (!document.body.classList.contains('cherche')) return;
+  champ.blur();
+  document.body.classList.remove('cherche');
+  if (depiler && history.state && history.state.recherche) history.back();
+}
+
+function texteEtatIndex() {
+  const { faits, total } = index.progression();
+  return faits < total
+    ? `Titres indexés : ${faits} / ${total}. Les autres arrivent en arrière-plan.`
+    : `${total} chants disponibles.`;
+}
+
+// Pendant l'indexation, on ne redessine que la ligne d'état (pas la liste sous le doigt).
+function majRecherche() {
+  const etat = resultatsEl.querySelector('.etat-index');
+  if (etat) etat.textContent = texteEtatIndex();
+}
+
+function chercher() {
+  resultatsEl.innerHTML = '';
+  const etat = (texte, classe = '') => {
+    const li = document.createElement('li');
+    li.className = 'etat-recherche ' + classe;
+    li.textContent = texte;
+    resultatsEl.appendChild(li);
+  };
+  if (!index.pret) return etat('Liste des chants indisponible (serveur trop ancien ?).');
+  if (!champ.value.trim()) return etat(texteEtatIndex(), 'etat-index');
+  const trouves = index.chercher(champ.value);
+  if (!trouves.length) return etat('Aucun chant trouvé.');
+
+  const frag = document.createDocumentFragment();
+  for (const c of trouves.slice(0, 100)) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.dataset.livre = c.livre;
+    b.dataset.numero = c.numero;
+    const ref = document.createElement('span');
+    ref.className = 'ref';
+    ref.textContent = `${NOMS_LIVRES[c.livre]} ${c.numero}`;
+    const intitule = document.createElement('span');
+    intitule.className = 'intitule' + (c.titre ? '' : ' inconnu');
+    intitule.textContent = c.titre || (c.titre === null ? 'Titre pas encore indexé' : 'Titre inconnu');
+    b.append(ref, intitule);
+    if (c.ton) {
+      const ton = document.createElement('span');
+      ton.className = 'ton';
+      ton.textContent = c.ton;
+      b.append(ton);
+    }
+    li.appendChild(b);
+    frag.appendChild(li);
+  }
+  if (trouves.length > 100) {
+    const li = document.createElement('li');
+    li.className = 'etat-recherche';
+    li.textContent = `… et ${trouves.length - 100} autres. Précisez la recherche.`;
+    frag.appendChild(li);
+  }
+  resultatsEl.appendChild(frag);
+}
+
+document.getElementById('ouvrir-recherche').addEventListener('click', () => ouvrirRecherche());
+document.getElementById('fermer-recherche').addEventListener('click', () => fermerRecherche());
+champ.addEventListener('input', chercher);
+champ.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const premier = resultatsEl.querySelector('button');
+    if (premier) premier.click();
+  } else if (e.key === 'Escape') {
+    fermerRecherche();
+  }
+});
+resultatsEl.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  champ.blur();
+  // L'entrée « recherche » reste dans l'historique : le retour y ramène.
+  document.body.classList.remove('cherche');
+  position = -1; // lecture libre, hors programme
+  ouvrir(b.dataset.livre, b.dataset.numero).then((ok) => {
+    if (ok === false && history.state && history.state.recherche) document.body.classList.add('cherche');
+  });
+});
+
+index.charger().catch((err) => console.warn('Index des chants indisponible', err));
 
 /* Le bouton retour s'efface pendant la lecture, réapparaît au toucher */
 let minuterieRetour;

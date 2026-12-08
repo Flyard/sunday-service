@@ -10,13 +10,14 @@
  * Changer VERSION quand l'interface ou PDF.js changent : l'ancien cache d'app
  * est supprimé. Le cache des PDF est conservé.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE_APP = `tiona-app-${VERSION}`;
 const CACHE_PDFJS = 'tiona-pdfjs-4.10.38';
 const CACHE_PDF = 'tiona-pdf';
 
 const APP = [
   './',
+  'chants.mjs',
   'manifest.webmanifest',
   'icones/icone-192.png',
   'icones/icone-512.png',

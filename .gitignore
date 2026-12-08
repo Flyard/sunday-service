@@ -1,3 +1,5 @@
+titres.json
+.titres-*.json
 __pycache__/
 *.pyc
 .DS_Store

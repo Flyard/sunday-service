@@ -21,6 +21,17 @@ organisés ainsi : `tiona/<livre>/<numéro>.pdf`.
 
 Autre dossier ou autre port : `python serveur.py "D:\chemin\vers\tiona" 8080`
 
+## Titres et recherche
+
+Le serveur liste les PDF présents dans `tiona/<livre>/` (`/api/chants`). Quand on tape un numéro,
+chaque bouton de livre affiche le titre du chant (ou `—` s'il n'existe pas dans ce livre).
+La loupe en haut à droite ouvre une recherche par titre ou numéro (accents ignorés).
+
+Les titres sont lus dans les PDF par la webapp elle-même (PDF.js, ligne `12. Titre`, `FF12. Titre`,
+`ANTEMA 3. Titre`, `TSANTA 7. Titre`, plus la tonalité `Do dia …`), en arrière-plan à la première
+ouverture, puis gardés par le serveur dans `tiona/titres.json`. Un PDF modifié est relu automatiquement.
+Pour tout réindexer, supprimer `titres.json`.
+
 ## Installer sur l'écran d'accueil et utiliser hors ligne
 
 L'app a un manifeste (`manifest.webmanifest`) et un service worker (`sw.js`) :
@@ -57,6 +68,7 @@ Après une modification de `index.html` ou de PDF.js, incrémenter `VERSION` dan
 ## Structure
 
 - `index.html` — interface (HTML/CSS/JS, sans framework)
+- `chants.mjs` — index des chants, extraction des titres et recherche, sans lien avec l’interface (réutilisable depuis React)
 - `serveur.py` — petit serveur Python (bibliothèque standard uniquement)
 - `manifest.webmanifest`, `icones/` — installation sur l'écran d'accueil
 - `sw.js` — service worker (cache hors ligne de l'interface, de PDF.js et des PDF ouverts)
