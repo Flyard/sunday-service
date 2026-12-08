@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#14161a">
 <title>Tiona</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <style>
   :root {
     --bg: #14161a;
@@ -271,6 +274,8 @@ async function ouvrir(livre, num) {
     console.error(err);
     if (err && err.name === 'MissingPDFException') {
       message(`${livre.toUpperCase()} ${num} introuvable`);
+    } else if ((err && err.status === 503) || !navigator.onLine) {
+      message(`Hors ligne : ${livre.toUpperCase()} ${num} n’a pas encore été ouvert sur cet appareil`);
     } else {
       message('Impossible d’ouvrir ce PDF');
     }
@@ -356,6 +361,12 @@ function reveillerRetour() {
     if (document.body.classList.contains('lecture')) reveillerRetour();
   }, { passive: true })
 );
+/* ---------- Hors ligne (service worker) ---------- */
+// Nécessite un contexte sécurisé (https:// ou localhost), voir README.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker :', err));
+}
+
 new MutationObserver(() => {
   if (document.body.classList.contains('lecture')) reveillerRetour();
 }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
