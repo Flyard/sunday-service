@@ -17,6 +17,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 LIVRES = {"antema", "ff", "ffpm", "tsanta"}
 ICI = os.path.dirname(os.path.abspath(__file__))
+# Interface React compilée (cd web && npm run build).
+APP = os.path.join(ICI, "web", "dist")
 # Par défaut : le dossier "tiona" à côté du repo (SZM_Nice/tiona).
 DOSSIER_PAR_DEFAUT = os.path.normpath(os.path.join(ICI, "..", "tiona"))
 TIONA = sys.argv[1] if len(sys.argv) > 1 else DOSSIER_PAR_DEFAUT
@@ -38,7 +40,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
     }
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=ICI, **kwargs)
+        super().__init__(*args, directory=APP, **kwargs)
 
     def do_GET(self):
         chemin = self.path.split("?", 1)[0]
@@ -90,6 +92,9 @@ def ip_locale():
 
 
 if __name__ == "__main__":
+    if not os.path.isfile(os.path.join(APP, "index.html")):
+        print(f"ATTENTION : interface introuvable -> {APP}")
+        print("  La compiler avec :  cd web && npm install && npm run build")
     if not os.path.isdir(TIONA):
         print(f"ATTENTION : dossier introuvable -> {TIONA}")
     else:

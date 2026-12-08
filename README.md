@@ -15,6 +15,20 @@ Autre dossier ou autre port : `python serveur.py "D:\chemin\vers\tiona" 8080`
 
 ## Structure
 
-- `index.html` — interface (HTML/CSS/JS, sans framework)
-- `serveur.py` — petit serveur Python (bibliothèque standard uniquement)
-- `pdfjs/` — PDF.js 4.10.38 (Mozilla, licence Apache 2.0), rendu des PDF
+- `web/` — interface React + TypeScript (Vite, Tailwind CSS, composants shadcn/ui, PDF.js 4.10.38)
+  - `web/src/` — code source
+  - `web/dist/` — version compilée, servie par `serveur.py` (versionnée, pour lancer sans Node.js)
+- `serveur.py` — petit serveur Python (bibliothèque standard uniquement) : sert `web/dist` et les PDF
+
+## Modifier l'interface
+
+Nécessite Node.js 20 ou plus récent.
+
+```
+cd web
+npm install
+npm run dev     # développement : http://localhost:5173 (lancer aussi `python serveur.py` pour les PDF)
+npm run build   # recompile web/dist, à committer avec le code
+```
+
+Ajouter un composant shadcn : `npx shadcn@latest add <composant>` depuis `web/`.
