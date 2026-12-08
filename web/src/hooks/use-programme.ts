@@ -5,6 +5,9 @@ import { LIVRES, type LivreId } from '@/lib/livres'
 export type Chant = { livre: LivreId; num: string }
 
 const CLE = 'tiona.programme'
+const CLE_CULTE = 'tiona.culte'
+
+export type CulteCourant = { id: string; nom: string }
 
 function charger(): Chant[] {
   try {
@@ -34,10 +37,29 @@ export function useProgramme() {
     }
   }, [chants])
 
+  // Culte enregistré dont vient le programme (son nom est proposé à l'enregistrement).
+  const [culteCourant, setCulteCourant] = useState<CulteCourant | null>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(CLE_CULTE) ?? 'null')
+      return c && typeof c.id === 'string' && typeof c.nom === 'string' ? { id: c.id, nom: c.nom } : null
+    } catch {
+      return null
+    }
+  })
+
+  useEffect(() => {
+    try {
+      if (culteCourant) localStorage.setItem(CLE_CULTE, JSON.stringify(culteCourant))
+      else localStorage.removeItem(CLE_CULTE)
+    } catch {
+      /* stockage plein ou navigation privée */
+    }
+  }, [culteCourant])
+
   const contient = useCallback(
     (livre: LivreId, num: string) => chants.some((c) => c.livre === livre && c.num === num),
     [chants],
   )
 
-  return { chants, setChants, contient }
+  return { chants, setChants, contient, culteCourant, setCulteCourant }
 }

@@ -6,7 +6,7 @@
  *   const index = creerIndex({ pdfjsLib, optionsPdf, onChange: () => setVersion((v) => v + 1),
  *                              enPause: () => lectureEnCours });
  *   await index.charger();          // GET api/chants, puis indexation en arrière-plan
- *   index.get('ffpm', 12);          // { livre, numero, titre, ton } | undefined
+ *   index.get('ffpm', 12);          // { livre, numero, titre, ton, tons } | undefined
  *   index.chercher('fanahy');       // [{ livre, numero, titre, ton }, ...]
  */
 
@@ -18,7 +18,11 @@ import type { LivreId } from '@/lib/livres'
 type PdfjsLib = typeof import('pdfjs-dist')
 
 /** titre === null : pas encore indexé ; '' : titre introuvable dans le PDF. */
-export type InfoChant = { livre: LivreId; numero: number; titre: string | null; ton: string }
+/**
+ * ton : tonalité de départ du chant ; tons : tonalité de départ de chaque version
+ * « (1) », « (2) »… quand le PDF en contient plusieurs (sinon vide).
+ */
+export type InfoChant = { livre: LivreId; numero: number; titre: string | null; ton: string; tons: string[] }
 
 export const NOMS_LIVRES: Record<LivreId, string> = { antema: 'Antema', ff: 'FF', ffpm: 'FFPM', tsanta: 'Tsanta' };
 export const ORDRE_LIVRES: LivreId[] = ['ffpm', 'ff', 'antema', 'tsanta'];
@@ -41,28 +45,60 @@ export function trouverTitre(items: TextItem[], livre: LivreId, num: number | st
   return '';
 }
 
-export function trouverTon(items: TextItem[]) {
+const MOTIF_TON = /\bdo\s*dia\s*([A-G])\s*([b#♭♯](?![a-z]))?/i
+// Marque de version, seule ou en tête de ligne : « (1) », « (2) »… (logique de l'ancien backend).
+const MOTIF_VERSION = /^\s*\(\s*([1-9])\s*\)/
+
+function tonEn(items: TextItem[], i: number) {
   // « Do dia G », « Do dia Eb »… (la note peut être coupée en deux éléments : « E » + « b »).
-  for (let i = 0; i < items.length; i++) {
-    const texte = items[i].str + ' ' + (items[i + 1] ? items[i + 1].str : '');
-    const m = texte.match(/\bdo\s*dia\s*([A-G])\s*([b#♭♯](?![a-z]))?/i);
-    if (m) return m[1].toUpperCase() + (m[2] || '');
-  }
-  return '';
+  // « dia » doit être dans l'élément lui-même : sinon « (2) » + « Do dia E » donnerait « E » au lieu de « Eb ».
+  if (!/dia/i.test(items[i].str)) return ''
+  const texte = items[i].str + ' ' + (items[i + 1] ? items[i + 1].str : '')
+  const m = texte.match(MOTIF_TON)
+  return m ? m[1].toUpperCase() + (m[2] || '').replace('♭', 'b').replace('♯', '#') : ''
 }
 
-/** Titre et tonalité d'un document PDF.js déjà ouvert. */
-export async function extraireInfos(doc: PDFDocumentProxy, livre: LivreId, num: number | string) {
-  let items: TextItem[] = [];
-  // Le titre est en haut de la première page ; on lit au plus 2 pages.
-  for (let p = 1; p <= Math.min(doc.numPages, 2); p++) {
-    const page = await doc.getPage(p);
-    const contenu = await page.getTextContent();
-    items = items.concat(contenu.items.filter((it): it is TextItem => 'str' in it && typeof it.str === 'string'));
-    const titre = trouverTitre(items, livre, num);
-    if (titre) return { titre, ton: trouverTon(items) };
+export function trouverTon(items: TextItem[]) {
+  for (let i = 0; i < items.length; i++) {
+    const t = tonEn(items, i)
+    if (t) return t
   }
-  return { titre: '', ton: trouverTon(items) };
+  return ''
+}
+
+/**
+ * Tonalité de départ de chaque version « (1) », « (2) »… : la première « Do dia … »
+ * qui suit la marque de version. Les changements de tonalité dans une version sont ignorés.
+ * Renvoie [] si le chant n'a pas de versions numérotées.
+ */
+export function trouverTonsParVersion(items: TextItem[]) {
+  const tons: string[] = []
+  let version = 0
+  let derniere = 0
+  for (let i = 0; i < items.length; i++) {
+    const v = items[i].str.match(MOTIF_VERSION)
+    if (v) {
+      version = Number(v[1])
+      derniere = Math.max(derniere, version)
+    }
+    if (!version || tons[version - 1]) continue
+    const t = tonEn(items, i)
+    if (t) tons[version - 1] = t
+  }
+  // Au moins deux versions, sinon ce n'est pas un chant à versions.
+  if (derniere < 2) return []
+  return Array.from({ length: derniere }, (_, k) => tons[k] ?? '')
+}
+
+/** Titre et tonalités d'un document PDF.js déjà ouvert (toutes les pages, pour les versions). */
+export async function extraireInfos(doc: PDFDocumentProxy, livre: LivreId, num: number | string) {
+  let items: TextItem[] = []
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p)
+    const contenu = await page.getTextContent()
+    items = items.concat(contenu.items.filter((it): it is TextItem => 'str' in it && typeof it.str === 'string'))
+  }
+  return { titre: trouverTitre(items, livre, num), ton: trouverTon(items), tons: trouverTonsParVersion(items) }
 }
 
 const normaliser = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -77,14 +113,14 @@ type OptionsIndex = {
   enPause?: () => boolean
 }
 
-type Infos = { titre: string; ton: string }
+type Infos = { titre: string; ton: string; tons: string[] }
 
 export type IndexChants = ReturnType<typeof creerIndex>
 
 export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = () => {}, enPause = () => false }: OptionsIndex) {
   // Map "livre/numero" -> { livre, numero, titre, ton } ; titre === null : pas encore indexé.
   let chants: Map<string, InfoChant> | null = null;
-  let aEnvoyer: { livre: LivreId; numero: number; titre: string; ton: string }[] = [];
+  let aEnvoyer: { livre: LivreId; numero: number; titre: string; ton: string; tons: string[] }[] = [];
   let minuterieEnvoi: ReturnType<typeof setTimeout> | undefined;
   let indexationEnCours = false;
 
@@ -92,7 +128,7 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
     const rep = await fetch(`${base}api/chants`, { cache: 'no-store' });
     if (!rep.ok) throw new Error(`api/chants : ${rep.status}`);
     const { chants: liste } = (await rep.json()) as { chants: InfoChant[] };
-    chants = new Map(liste.map((c) => [cle(c.livre, c.numero), c]));
+    chants = new Map(liste.map((c) => [cle(c.livre, c.numero), { ...c, tons: c.tons ?? [] }]));
     onChange();
     indexerEnFond();
   }
@@ -117,7 +153,8 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
     if (!c) return;
     c.titre = infos.titre;
     c.ton = infos.ton;
-    aEnvoyer.push({ livre, numero: Number(num), titre: infos.titre, ton: infos.ton });
+    c.tons = infos.tons;
+    aEnvoyer.push({ livre, numero: Number(num), titre: infos.titre, ton: infos.ton, tons: infos.tons });
     clearTimeout(minuterieEnvoi);
     if (aEnvoyer.length >= 20) envoyerTitres();
     else minuterieEnvoi = setTimeout(envoyerTitres, 1500);

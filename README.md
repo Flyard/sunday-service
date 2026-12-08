@@ -11,6 +11,18 @@ Dans la liste : ↑ ↓ pour réordonner, ✕ pour retirer, toucher un chant pou
 l'écran vers la gauche / la droite ou avec les flèches ‹ › en bas. Le programme est gardé
 sur l'appareil (localStorage) jusqu'à « Vider le programme ».
 
+À droite de chaque chant s'affiche sa tonalité de départ (`Do dia …`). Pour un chant à plusieurs
+versions (`(1)`, `(2)`…, comme FFPM 261), la tonalité de départ de chaque version : `(1): F`, `(2): Eb`.
+Les changements de tonalité à l'intérieur d'un chant ne sont pas affichés.
+
+### Cultes enregistrés
+
+Dans le programme, le bouton disquette enregistre la liste sous un nom (par défaut « Culte du »
++ le dimanche suivant) ; un culte du même nom est remplacé. Le bouton dossier liste les cultes
+enregistrés : toucher un culte le charge à la place du programme (« Annuler » dans le message
+pour revenir en arrière), le crayon le renomme, la corbeille le supprime.
+Les cultes sont gardés par le serveur dans `tiona/cultes.json` : ils sont partagés entre tous les appareils.
+
 ## Thème clair / sombre
 
 Par défaut, l'app suit le réglage de l'appareil. Le bouton à droite de la loupe passe de

@@ -11,8 +11,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { BoutonCultes, BoutonEnregistrer } from '@/components/Cultes'
 import { Button } from '@/components/ui/button'
 import type { Chant } from '@/hooks/use-programme'
+import type { IndexChants } from '@/lib/chants'
+import type { Culte } from '@/lib/cultes'
 import { nomLivre } from '@/lib/livres'
 import { cn } from '@/lib/utils'
 
@@ -26,9 +29,13 @@ type Props = {
   onAjouter: () => void
   onCommencer: () => void
   onVider: () => void
+  index: IndexChants
+  culteCourant: Pick<Culte, 'id' | 'nom'> | null
+  onCulteCourant: (c: Pick<Culte, 'id' | 'nom'> | null) => void
+  onChargerCulte: (c: Culte) => void
 }
 
-export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, onSupprimer, onAjouter, onCommencer, onVider }: Props) {
+export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, onSupprimer, onAjouter, onCommencer, onVider, index, culteCourant, onCulteCourant, onChargerCulte }: Props) {
   return (
     <section
       aria-label="Programme du culte"
@@ -38,7 +45,21 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
         <Button variant="secondary" size="icon" className="size-11 rounded-full" onClick={onFermer} aria-label="Fermer">
           <ChevronLeft className="size-6" />
         </Button>
-        <h2 className="flex-1 text-[22px] font-semibold">Programme du culte</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg leading-tight font-semibold">Programme du culte</h2>
+          {culteCourant && <p className="truncate text-sm text-muted-foreground">{culteCourant.nom}</p>}
+        </div>
+        <BoutonEnregistrer
+          chants={chants.map((c) => ({ livre: c.livre, numero: Number(c.num) }))}
+          culteCourant={culteCourant}
+          onEnregistre={onCulteCourant}
+        />
+        <BoutonCultes
+          culteCourant={culteCourant}
+          onCharger={onChargerCulte}
+          onRenomme={(c) => c.id === culteCourant?.id && onCulteCourant(c)}
+          onSupprime={(id) => id === culteCourant?.id && onCulteCourant(null)}
+        />
       </header>
 
       <ol className="mx-auto flex w-full max-w-[520px] flex-1 flex-col gap-2 overflow-y-auto">
@@ -63,6 +84,7 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
                 <span className="min-w-[1.6em] font-medium text-muted-foreground tabular-nums">{i + 1}.</span>
                 <span className="tracking-wide text-primary-texte uppercase">{nomLivre(c.livre)}</span>
                 <span>{c.num}</span>
+                <Tonalites info={index.get(c.livre, c.num)} />
               </Button>
               <Button
                 variant="ghost"
@@ -136,4 +158,22 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
       </footer>
     </section>
   )
+}
+
+/** Tonalité(s) à droite d'un chant : « G », ou « (1): F » / « (2): Eb » pour un chant à versions. */
+function Tonalites({ info }: { info?: { ton: string; tons: string[] } }) {
+  if (!info) return null
+  if (info.tons.length > 1) {
+    return (
+      <span className="ml-auto flex flex-col items-end text-[13px] leading-tight font-medium text-muted-foreground tabular-nums">
+        {info.tons.map((t, k) => (
+          <span key={k}>
+            ({k + 1}): <span className="font-semibold text-foreground">{t || '?'}</span>
+          </span>
+        ))}
+      </span>
+    )
+  }
+  if (!info.ton) return null
+  return <span className="ml-auto text-base font-semibold text-muted-foreground">{info.ton}</span>
 }

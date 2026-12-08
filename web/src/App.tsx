@@ -10,6 +10,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { useIndexChants } from '@/hooks/use-index-chants'
 import { useProgramme, type Chant } from '@/hooks/use-programme'
 import { useTheme } from '@/hooks/use-theme'
+import type { Culte } from '@/lib/cultes'
 import { nomLivre, type LivreId } from '@/lib/livres'
 import { chargerPdf, type PDFDocumentProxy } from '@/lib/pdf'
 
@@ -28,7 +29,7 @@ export default function App() {
   const [requete, setRequete] = useState('')
   // Index du chant affiché dans le programme, -1 hors programme (lecture libre).
   const [position, setPosition] = useState(-1)
-  const { chants, setChants, contient } = useProgramme()
+  const { chants, setChants, contient, culteCourant, setCulteCourant } = useProgramme()
   const theme = useTheme()
 
   const docRef = useRef<PDFDocumentProxy | null>(null)
@@ -137,6 +138,23 @@ export default function App() {
     return true
   }
 
+  function chargerCulte(c: Culte) {
+    const avant = { chants, culte: culteCourant }
+    setChants(c.chants.map((x) => ({ livre: x.livre, num: String(x.numero) })))
+    setCulteCourant({ id: c.id, nom: c.nom })
+    setPosition(-1)
+    toast(`« ${c.nom} » chargé`, {
+      id: 'culte',
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          setChants(avant.chants)
+          setCulteCourant(avant.culte)
+        },
+      },
+    })
+  }
+
   function deplacer(i: number, sens: -1 | 1) {
     const j = i + sens
     if (j < 0 || j >= chants.length) return
@@ -211,8 +229,13 @@ export default function App() {
             onAjouter={() => setVue('ajout')}
             onVider={() => {
               setChants([])
+              setCulteCourant(null)
               setPosition(-1)
             }}
+            index={index}
+            culteCourant={culteCourant}
+            onCulteCourant={(c) => setCulteCourant(c && { id: c.id, nom: c.nom })}
+            onChargerCulte={chargerCulte}
           />
         )}
         {vue === 'recherche' && (
