@@ -3,17 +3,43 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Thème shadcn (sombre uniquement), couleurs de Tiona : fond anthracite, accent ambre. */
+/* Thème shadcn, couleurs de Tiona, accent bleu #0E2F44.
+   Clair par défaut (:root), sombre avec la classe .dark sur <html> (voir hooks/use-theme.ts).
+   --primary-texte : le bleu utilisé pour du texte ou un contour ; en sombre, une teinte
+   plus claire du même bleu, car #0E2F44 serait illisible sur le fond anthracite. */
 :root {
   --radius: 1.125rem;
+  --background: #f3f5f7;
+  --foreground: #14161a;
+  --card: #ffffff;
+  --card-foreground: #14161a;
+  --popover: #ffffff;
+  --popover-foreground: #14161a;
+  --primary: #0e2f44;
+  --primary-foreground: #ffffff;
+  --primary-texte: #0e2f44;
+  --secondary: #ffffff;
+  --secondary-foreground: #14161a;
+  --muted: #e4e8ec;
+  --muted-foreground: #5b6470;
+  --accent: #d5dbe1;
+  --accent-foreground: #14161a;
+  --destructive: #c2412d;
+  --border: #d9dee3;
+  --input: #d9dee3;
+  --ring: #0e2f44;
+}
+
+.dark {
   --background: #14161a;
   --foreground: #f2f3f5;
   --card: #1b1d22;
   --card-foreground: #f2f3f5;
   --popover: #2b2f37;
   --popover-foreground: #ffffff;
-  --primary: #e8b04a;
-  --primary-foreground: #1a1406;
+  --primary: #0e2f44;
+  --primary-foreground: #ffffff;
+  --primary-texte: #7db0cf;
   --secondary: #23262d;
   --secondary-foreground: #f2f3f5;
   --muted: #0d0e11;
@@ -23,7 +49,7 @@
   --destructive: #e06c5a;
   --border: #2b2f37;
   --input: #2b2f37;
-  --ring: #e8b04a;
+  --ring: #7db0cf;
 }
 
 @theme inline {
@@ -39,6 +65,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-texte: var(--primary-texte);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

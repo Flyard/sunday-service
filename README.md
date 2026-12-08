@@ -11,6 +11,12 @@ Dans la liste : ↑ ↓ pour réordonner, ✕ pour retirer, toucher un chant pou
 l'écran vers la gauche / la droite ou avec les flèches ‹ › en bas. Le programme est gardé
 sur l'appareil (localStorage) jusqu'à « Vider le programme ».
 
+## Thème clair / sombre
+
+Par défaut, l'app suit le réglage de l'appareil. Le bouton à droite de la loupe passe de
+« comme l'appareil » (écran) à « clair » (soleil) puis « sombre » (lune) ; le choix est gardé sur l'appareil.
+Les PDF restent toujours sur fond blanc.
+
 ## Lancer
 
 Les PDF ne sont pas dans le repo : ils sont lus depuis `../tiona` (à côté de ce dossier),

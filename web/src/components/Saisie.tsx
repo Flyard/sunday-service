@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { ListMusic, Search } from 'lucide-react'
+import { ListMusic, Monitor, Moon, Search, Sun } from 'lucide-react'
 
 import { ChoixLivre, type InfoLivre } from '@/components/ChoixLivre'
 import { Pave } from '@/components/Pave'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import type { ModeTheme } from '@/hooks/use-theme'
 import type { IndexChants } from '@/lib/chants'
 import { LIVRES, type LivreId } from '@/lib/livres'
 import { cn } from '@/lib/utils'
@@ -20,10 +21,12 @@ type Props = {
   nbChants: number
   onOuvrirProgramme: () => void
   onOuvrirRecherche: () => void
+  theme: ModeTheme
+  onTheme: () => void
   index: IndexChants
 }
 
-export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvrirRecherche, index }: Props) {
+export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvrirRecherche, theme, onTheme, index }: Props) {
   const [numero, setNumero] = useState('')
   const [secousse, setSecousse] = useState(0)
 
@@ -66,7 +69,7 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
         <div
           className={cn(
             LARGEUR,
-            'flex items-center justify-between gap-2.5 rounded-[14px] bg-primary/15 py-2 pr-2 pl-4 font-semibold text-primary',
+            'flex items-center justify-between gap-2.5 rounded-[14px] bg-primary/60 py-2 pr-2 pl-4 font-semibold text-primary-texte',
           )}
         >
           <span>Choisir un numéro puis un livre</span>
@@ -95,6 +98,16 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
             aria-label="Rechercher un chant"
           >
             <Search className="size-6" />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            className="size-12 rounded-[14px] text-muted-foreground active:bg-accent"
+            onClick={onTheme}
+            aria-label={`Thème : ${NOMS_THEME[theme]} (toucher pour changer)`}
+            title={`Thème : ${NOMS_THEME[theme]}`}
+          >
+            <IconeTheme theme={theme} />
           </Button>
         </div>
       )}
@@ -129,4 +142,11 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
       />
     </section>
   )
+}
+
+const NOMS_THEME: Record<ModeTheme, string> = { systeme: 'comme l’appareil', clair: 'clair', sombre: 'sombre' }
+
+function IconeTheme({ theme }: { theme: ModeTheme }) {
+  const Icone = theme === 'clair' ? Sun : theme === 'sombre' ? Moon : Monitor
+  return <Icone className="size-6" />
 }
