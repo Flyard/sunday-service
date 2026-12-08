@@ -66,7 +66,7 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
         <div
           className={cn(
             LARGEUR,
-            'flex items-center justify-between gap-2.5 rounded-[14px] bg-primary/15 py-2 pr-2 pl-4 font-semibold text-primary',
+            'flex items-center justify-between gap-2.5 rounded-[14px] bg-primary/60 py-2 pr-2 pl-4 font-semibold text-primary-texte',
           )}
         >
           <span>Choisir un numéro puis un livre</span>

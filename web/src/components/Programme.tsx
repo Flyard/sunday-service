@@ -52,7 +52,7 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
               key={`${c.livre}-${c.num}`}
               className={cn(
                 'flex items-center gap-1.5 rounded-[14px] bg-secondary p-1.5',
-                i === position && 'outline-2 outline-primary',
+                i === position && 'outline-2 outline-primary-texte',
               )}
             >
               <Button
@@ -61,7 +61,7 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
                 onClick={() => onOuvrir(i)}
               >
                 <span className="min-w-[1.6em] font-medium text-muted-foreground tabular-nums">{i + 1}.</span>
-                <span className="tracking-wide text-primary uppercase">{nomLivre(c.livre)}</span>
+                <span className="tracking-wide text-primary-texte uppercase">{nomLivre(c.livre)}</span>
                 <span>{c.num}</span>
               </Button>
               <Button
