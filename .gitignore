@@ -1,5 +1,7 @@
 titres.json
 .titres-*.json
+cultes.json
+.cultes-*.json
 __pycache__/
 *.pyc
 .DS_Store
