@@ -182,13 +182,12 @@ function useEcran(section: React.RefObject<HTMLElement | null>) {
 }
 
 /**
- * Largeur pour que la page entière tienne à l'écran sans défiler (pratique au piano).
- * Si la page deviendrait trop petite (paysage), on garde la pleine largeur.
+ * Largeur pour que chaque page tienne entière à l'écran sans défiler (pratique au piano),
+ * en portrait comme en paysage. Plusieurs pages se suivent en défilant.
  */
 function largeurAjustee(t: Taille, ecran: Ecran) {
   const pourTenir = (ecran.hauteur * t.largeur) / t.hauteur
-  if (pourTenir >= ecran.largeur) return undefined
-  return pourTenir >= ecran.largeur * 0.6 ? pourTenir : undefined
+  return pourTenir < ecran.largeur ? pourTenir : undefined
 }
 
 /** Le bouton retour s'efface pendant la lecture et réapparaît au toucher. */
