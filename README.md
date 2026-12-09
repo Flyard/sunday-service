@@ -105,3 +105,9 @@ npm run build   # recompile web/dist, à committer avec le code
 ```
 
 Ajouter un composant shadcn : `npx shadcn@latest add <composant>` depuis `web/`.
+
+## Skill de design « impeccable »
+
+Le skill [impeccable](https://github.com/pbakaus/impeccable) (v4.13.1, licence Apache 2.0) est versionné dans
+`.claude/skills/impeccable/` : toute session Claude Code qui clone ce dépôt l'a automatiquement.
+Pour le mettre à jour, recopier le dossier `.claude/skills/impeccable/` du dépôt d'origine.

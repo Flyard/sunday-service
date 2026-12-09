@@ -12,7 +12,9 @@ import { cn } from '@/lib/utils'
 
 const MAX_CHIFFRES = 4
 
-const LARGEUR = 'w-[min(92vw,420px)] landscape:min-[700px]:col-span-2 landscape:min-[700px]:w-full'
+// Colonne du téléphone ; en tablette paysage, les lignes du haut couvrent les deux colonnes.
+const COLONNE = 'w-[min(92vw,420px)]'
+const LARGEUR = cn(COLONNE, 'landscape:min-[700px]:col-span-2 landscape:min-[700px]:w-full')
 
 type Props = {
   /** Renvoie true si le numéro a été pris (ouvert ou ajouté), false pour refuser. */
@@ -69,11 +71,11 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
         <div
           className={cn(
             LARGEUR,
-            'flex items-center justify-between gap-2.5 rounded-[14px] bg-primary/60 py-2 pr-2 pl-4 font-semibold text-primary-texte',
+            'flex items-center justify-between gap-2.5 rounded-md bg-primary/10 py-2 pr-2 pl-4 font-semibold text-primary-texte dark:bg-primary/60',
           )}
         >
           <span>Choisir un numéro puis un livre</span>
-          <Button className="h-9 rounded-[10px] font-bold" onClick={onOuvrirProgramme}>
+          <Button className="h-9 rounded-sm font-bold" onClick={onOuvrirProgramme}>
             Terminé
           </Button>
         </div>
@@ -81,7 +83,7 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
         <div className={cn(LARGEUR, 'flex gap-2.5')}>
           <Button
             variant="secondary"
-            className="h-12 flex-1 rounded-[14px] text-[17px] font-semibold active:bg-accent"
+            className="h-12 flex-1 rounded-md text-[17px] font-semibold active:bg-accent"
             onClick={onOuvrirProgramme}
           >
             <ListMusic className="size-5" />
@@ -93,7 +95,7 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
           <Button
             variant="secondary"
             size="icon"
-            className="size-12 rounded-[14px] text-muted-foreground active:bg-accent"
+            className="size-12 rounded-md text-muted-foreground active:bg-accent"
             onClick={onOuvrirRecherche}
             aria-label="Rechercher un chant"
           >
@@ -102,7 +104,7 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
           <Button
             variant="secondary"
             size="icon"
-            className="size-12 rounded-[14px] text-muted-foreground active:bg-accent"
+            className="size-12 rounded-md text-muted-foreground active:bg-accent"
             onClick={onTheme}
             aria-label={`Thème : ${NOMS_THEME[theme]} (toucher pour changer)`}
             title={`Thème : ${NOMS_THEME[theme]}`}
@@ -115,8 +117,8 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
       <div
         key={secousse}
         className={cn(
-          'flex h-[clamp(64px,11dvh,96px)] w-[min(92vw,420px)] items-center justify-center rounded-[var(--radius)] bg-muted tabular-nums',
-          'landscape:min-[700px]:col-span-2 landscape:min-[700px]:w-full',
+          LARGEUR,
+          'flex h-[clamp(64px,11dvh,96px)] items-center justify-center rounded-lg bg-muted tabular-nums',
           numero
             ? 'text-[clamp(40px,8dvh,64px)] font-semibold tracking-[.08em]'
             : 'text-[clamp(18px,3dvh,24px)] text-muted-foreground',
@@ -128,14 +130,14 @@ export function Saisie({ onChoix, modeAjout, nbChants, onOuvrirProgramme, onOuvr
       </div>
 
       <Pave
-        className="w-[min(92vw,420px)] landscape:min-[700px]:w-[min(44vw,400px)]"
+        className={cn(COLONNE, 'landscape:min-[700px]:w-[min(44vw,400px)]')}
         onChiffre={chiffre}
         onEffacer={() => setNumero('')}
         onRetourArriere={() => setNumero((n) => n.slice(0, -1))}
       />
 
       <ChoixLivre
-        className="w-[min(92vw,420px)] landscape:min-[700px]:w-[min(36vw,300px)] landscape:min-[700px]:grid-cols-1 landscape:min-[700px]:content-center"
+        className={cn(COLONNE, 'landscape:min-[700px]:w-[min(36vw,300px)] landscape:min-[700px]:grid-cols-1 landscape:min-[700px]:content-center')}
         actif={numero !== ''}
         infos={infos}
         onChoix={choisir}

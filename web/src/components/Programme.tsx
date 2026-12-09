@@ -12,7 +12,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { BoutonCultes, BoutonEnregistrer } from '@/components/Cultes'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { Chant } from '@/hooks/use-programme'
 import type { IndexChants } from '@/lib/chants'
 import type { Culte } from '@/lib/cultes'
@@ -72,13 +72,13 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
             <li
               key={`${c.livre}-${c.num}`}
               className={cn(
-                'flex items-center gap-1.5 rounded-[14px] bg-secondary p-1.5',
+                'flex items-center gap-1.5 rounded-md bg-secondary p-1.5',
                 i === position && 'outline-2 outline-primary-texte',
               )}
             >
               <Button
                 variant="ghost"
-                className="h-12 flex-1 justify-start gap-3 rounded-[10px] px-2.5 text-[19px] font-semibold active:bg-accent"
+                className="h-12 flex-1 justify-start gap-3 rounded-sm px-2.5 text-[19px] font-semibold active:bg-accent"
                 onClick={() => onOuvrir(i)}
               >
                 <span className="min-w-[1.6em] font-medium text-muted-foreground tabular-nums">{i + 1}.</span>
@@ -121,11 +121,11 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
       </ol>
 
       <footer className="mx-auto mt-3 grid w-full max-w-[520px] grid-cols-2 gap-2.5">
-        <Button variant="secondary" className="h-[54px] rounded-[14px] text-lg font-bold" onClick={onAjouter}>
+        <Button variant="secondary" className="h-[54px] rounded-md text-lg font-bold" onClick={onAjouter}>
           <Plus className="size-5" /> Ajouter
         </Button>
         <Button
-          className="h-[54px] rounded-[14px] text-lg font-bold"
+          className="h-[54px] rounded-md text-lg font-bold"
           disabled={chants.length === 0}
           onClick={onCommencer}
         >
@@ -149,7 +149,7 @@ export function Programme({ chants, position, onFermer, onOuvrir, onDeplacer, on
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={onVider}>
+              <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={onVider}>
                 Tout effacer
               </AlertDialogAction>
             </AlertDialogFooter>

@@ -4,7 +4,8 @@ import { X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NOMS_LIVRES, type IndexChants, type InfoChant } from '@/lib/chants'
+import type { IndexChants, InfoChant } from '@/lib/chants'
+import { nomLivre } from '@/lib/livres'
 import { cn } from '@/lib/utils'
 
 const MAX_RESULTATS = 100
@@ -54,11 +55,11 @@ export function Recherche({ index, requete, onRequete, onFermer, onChoix }: Prop
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="search"
-          className="h-[52px] flex-1 rounded-[14px] border-0 bg-secondary px-4 text-lg select-text md:text-lg dark:bg-secondary"
+          className="h-[52px] flex-1 rounded-md border-0 bg-secondary px-4 text-lg select-text md:text-lg dark:bg-secondary"
         />
         <Button
           variant="secondary"
-          className="size-[52px] rounded-[14px] text-muted-foreground"
+          className="size-[52px] rounded-md text-muted-foreground"
           onClick={onFermer}
           aria-label="Fermer la recherche"
         >
@@ -78,11 +79,11 @@ export function Recherche({ index, requete, onRequete, onFermer, onChoix }: Prop
             {trouves.slice(0, MAX_RESULTATS).map((c) => (
               <li key={`${c.livre}/${c.numero}`}>
                 <button
-                  className="flex w-full items-center gap-3 border-b border-secondary px-2 py-3 text-left active:bg-secondary"
+                  className="flex w-full items-center gap-3 border-b border-border px-2 py-3 text-left active:bg-secondary"
                   onClick={() => choisir(c)}
                 >
-                  <Badge className="h-8 min-w-[84px] rounded-[10px] text-sm font-bold tabular-nums">
-                    {NOMS_LIVRES[c.livre]} {c.numero}
+                  <Badge className="h-8 w-[104px] rounded-sm text-sm font-bold tracking-wide uppercase tabular-nums">
+                    {nomLivre(c.livre)} {c.numero}
                   </Badge>
                   <span
                     className={cn(

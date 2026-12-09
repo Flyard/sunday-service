@@ -21,7 +21,7 @@ export function ChoixLivre({ actif, infos, onChoix, className }: Props) {
             key={l.id}
             onClick={() => onChoix(l.id)}
             className={cn(
-              'h-[clamp(54px,8.5dvh,80px)] min-w-0 flex-col gap-0 rounded-[var(--radius)] px-2.5 transition-[transform,opacity] active:scale-[.96]',
+              'h-[clamp(54px,8.5dvh,80px)] min-w-0 flex-col gap-0 rounded-lg px-2.5 transition-[transform,opacity] active:scale-[.96]',
               (!actif || info?.absent) && 'opacity-35',
             )}
           >

@@ -7,3 +7,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.pem
+
+# Skill impeccable : moteur téléchargé et captures locales
+.claude/skills/impeccable/scripts/bin/
+.claude/skills/impeccable/scripts/config.json
+.impeccable/

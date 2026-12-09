@@ -13,7 +13,7 @@
 import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
 
-import type { LivreId } from '@/lib/livres'
+import { nomLivre, type LivreId } from '@/lib/livres'
 
 type PdfjsLib = typeof import('pdfjs-dist')
 
@@ -24,7 +24,6 @@ type PdfjsLib = typeof import('pdfjs-dist')
  */
 export type InfoChant = { livre: LivreId; numero: number; titre: string | null; ton: string; tons: string[] }
 
-export const NOMS_LIVRES: Record<LivreId, string> = { antema: 'Antema', ff: 'FF', ffpm: 'FFPM', tsanta: 'Tsanta' };
 export const ORDRE_LIVRES: LivreId[] = ['ffpm', 'ff', 'antema', 'tsanta'];
 
 /* ---------- Extraction du titre (logique reprise de l'ancien backend Node) ---------- */
@@ -207,7 +206,7 @@ export function creerIndex({ pdfjsLib, optionsPdf = {}, base = '', onChange = ()
     const trouves: { c: InfoChant; rang: number }[] = [];
     for (const c of chants.values()) {
       const titre = normaliser(c.titre || '');
-      const texte = `${normaliser(NOMS_LIVRES[c.livre])} ${c.numero} ${titre}`;
+      const texte = `${normaliser(nomLivre(c.livre))} ${c.numero} ${titre}`;
       const tokens = texte.split(/[^a-z0-9]+/);
       // Chaque mot doit apparaître ; un nombre doit correspondre exactement au numéro.
       const ok = mots.every((m) => (/^\d+$/.test(m) ? c.numero === Number(m) || tokens.includes(m) : texte.includes(m)));

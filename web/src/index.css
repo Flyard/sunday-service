@@ -6,7 +6,10 @@
 /* Thème shadcn, couleurs de Tiona, accent bleu #0E2F44.
    Clair par défaut (:root), sombre avec la classe .dark sur <html> (voir hooks/use-theme.ts).
    --primary-texte : le bleu utilisé pour du texte ou un contour ; en sombre, une teinte
-   plus claire du même bleu, car #0E2F44 serait illisible sur le fond anthracite. */
+   plus claire du même bleu, car #0E2F44 serait illisible sur le fond anthracite.
+   --destructive : texte et icônes rouges ; --destructive-plein : fond des boutons rouges,
+   assez foncé pour un texte blanc lisible (≥ 4,5:1) dans les deux thèmes.
+   --voile : pastilles posées sur le PDF, qui reste blanc quel que soit le thème. */
 :root {
   --radius: 1.125rem;
   --background: #f3f5f7;
@@ -25,6 +28,7 @@
   --accent: #d5dbe1;
   --accent-foreground: #14161a;
   --destructive: #c2412d;
+  --destructive-plein: #c2412d;
   --border: #d9dee3;
   --input: #d9dee3;
   --ring: #0e2f44;
@@ -47,6 +51,7 @@
   --accent: #353a44;
   --accent-foreground: #f2f3f5;
   --destructive: #e06c5a;
+  --destructive-plein: #b23a28;
   --border: #2b2f37;
   --input: #2b2f37;
   --ring: #7db0cf;
@@ -73,6 +78,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-plein: var(--destructive-plein);
+  --color-voile: #14161a;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -99,6 +106,20 @@
     touch-action: manipulation;
     cursor: pointer;
   }
+  input {
+    caret-color: var(--primary-texte);
+  }
+  /* La croix native du champ de recherche ferait doublon avec le bouton Fermer. */
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary-texte) 25%, transparent);
+  }
+  html {
+    accent-color: var(--primary-texte);
+    scrollbar-color: var(--accent) transparent;
+  }
 }
 
 @keyframes secoue {
@@ -107,4 +128,10 @@
 }
 .secoue {
   animation: secoue 0.35s;
+}
+/* Mouvement réduit : le numéro refusé passe en rouge sans trembler. */
+@media (prefers-reduced-motion: reduce) {
+  .secoue {
+    animation: none;
+  }
 }
