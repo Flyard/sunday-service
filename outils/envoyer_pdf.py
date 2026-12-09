@@ -44,6 +44,7 @@ from tiona_api import FORMAT_TITRES, LIVRES, StockageLocal, cle_chant  # noqa: E
 # Une fonction Vercel ne peut pas renvoyer plus de 4,5 Mo.
 TAILLE_MAX = 4_400_000
 QUOTA_STOCKAGE = 1_000_000_000  # 1 Go inclus dans le plan Hobby
+MASQUEES = set()
 
 
 def charger_env():
@@ -59,6 +60,10 @@ def charger_env():
                 k, v = ligne.split("=", 1)
                 k = k.strip().removeprefix("export ").strip()
                 v = v.strip().strip('"').strip("'")
+                if v == "[SENSITIVE]":
+                    # `vercel env pull` ne donne pas la valeur des variables sensibles.
+                    MASQUEES.add(k)
+                    continue
                 os.environ.setdefault(k, v)
 
 
@@ -86,6 +91,17 @@ def main():
         sys.exit(
             "Identifiants Blob manquants : lancer `vercel env pull .env.local --environment=production`\n"
             "ou mettre BLOB_READ_WRITE_TOKEN dans .env.vercel (voir DEPLOIEMENT.md, étape 6)."
+        )
+    manquantes = [
+        k for k in ("KV_REST_API_URL", "KV_REST_API_TOKEN")
+        if not os.environ.get(k) and not os.environ.get(k.replace("KV_REST_API", "UPSTASH_REDIS_REST"))
+    ]
+    if manquantes:
+        raison = " (marquées sensibles : `vercel env pull` n'en donne pas la valeur)" if MASQUEES & set(manquantes) else ""
+        sys.exit(
+            f"Variables Redis manquantes{raison} : {', '.join(manquantes)}.\n"
+            "Les copier depuis Vercel (Storage > base Upstash > .env.local > Show secret)\n"
+            "dans un fichier .env.vercel à la racine du repo, une par ligne : NOM=valeur."
         )
     redis = Redis()
 
@@ -132,6 +148,7 @@ def main():
     from vercel.blob import sync as blob
 
     envoyes = {}
+    erreur = False
     try:
         for i, cle in enumerate(a_envoyer[: args.max], 1):
             livre, numero = cle.split("/")
@@ -152,7 +169,12 @@ def main():
     except KeyboardInterrupt:
         print("\nInterrompu.")
     except blob.BlobError as e:
+        erreur = True
         print(f"\nErreur Blob sur {cle} : {e}")
+        if "OIDC" in str(e):
+            print("  -> Dans Vercel : Storage > store Blob > Projects > connexion du projet : cocher aussi")
+            print("     l'environnement Development, puis relancer `vercel env pull .env.local`.")
+            print("     Ou mettre BLOB_READ_WRITE_TOKEN dans .env.vercel (voir DEPLOIEMENT.md, étape 6).")
     finally:
         redis.hset(CLE_PDFS, envoyes)
     print()
@@ -164,7 +186,8 @@ def main():
 
     en_ligne = redis.hgetall(CLE_PDFS)
     restants = sum(1 for c, e in empreintes.items() if en_ligne.get(c) != e)
-    print(f"En ligne : {len(en_ligne)} PDF." + (f" Reste à envoyer : {restants} (relancer le mois prochain)." if restants else ""))
+    conseil = "relancer le mois prochain" if len(a_envoyer) > args.max and not erreur else "relancer le script après correction"
+    print(f"En ligne : {len(en_ligne)} PDF." + (f" Reste à envoyer : {restants} ({conseil})." if restants else ""))
 
     importer_titres(local, fichiers, en_ligne, redis)
     importer_cultes(local, redis)

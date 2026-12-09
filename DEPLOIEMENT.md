@@ -53,7 +53,8 @@ Ton compte Vercel est déjà lié à GitHub, donc pas besoin de le connecter.
 
 1. Dans le projet : onglet **Storage** → **Create Database** (ou Create Storage) → **Blob** → **Continue**.
 2. Nom : `tiona-pdf`. **Access : Private** (on ne peut plus le changer ensuite). Région : **Paris (cdg1)**.
-3. Connecter le store au projet de la racine (Production et Preview au moins). Si l'option
+3. Connecter le store au projet de la racine avec **les trois environnements** (Production, Preview
+   et Development : le script d'envoi depuis le PC passe par Development). Si l'option
    **« Add a read-write token env var to this connection »** apparaît, on peut la cocher : elle
    évite le CLI à l'étape 6, mais elle n'est pas indispensable.
 
@@ -98,6 +99,11 @@ par le CLI Vercel (Node.js est déjà installé sur le PC) :
    dans `.env.local` (ignoré par git) `BLOB_STORE_ID`, un jeton `VERCEL_OIDC_TOKEN` et les
    variables `KV_REST_API_*`. Le jeton expire au bout de quelques heures : le script le renouvelle
    tout seul grâce à `vercel login`, sinon relancer `vercel env pull`.
+
+   Les variables Upstash sont marquées « sensibles » : `vercel env pull` écrit `[SENSITIVE]`
+   au lieu de leur valeur. Les copier à la main : **Storage** → la base Upstash → onglet
+   **.env.local** → **Show secret**, puis mettre `KV_REST_API_URL` et `KV_REST_API_TOKEN` dans un
+   fichier `.env.vercel` à la racine du repo (`NOM=valeur`, une par ligne, ignoré par git).
 
    Autre possibilité, sans CLI : si la variable `BLOB_READ_WRITE_TOKEN` existe dans
    **Settings** → **Environment Variables** (option « Add a read-write token env var » cochée
