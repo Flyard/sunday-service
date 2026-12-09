@@ -21,7 +21,7 @@ Dans le programme, le bouton disquette enregistre la liste sous un nom (par déf
 + le dimanche suivant) ; un culte du même nom est remplacé. Le bouton dossier liste les cultes
 enregistrés : toucher un culte le charge à la place du programme (« Annuler » dans le message
 pour revenir en arrière), le crayon le renomme, la corbeille le supprime.
-Les cultes sont gardés par le serveur dans `tiona/cultes.json` : ils sont partagés entre tous les appareils.
+Les cultes sont gardés par le serveur dans `tiona/cultes.json` (en ligne : dans Redis) : ils sont partagés entre tous les appareils.
 
 ## Thème clair / sombre
 
@@ -29,7 +29,13 @@ Par défaut, l'app suit le réglage de l'appareil. Le bouton à droite de la lou
 « comme l'appareil » (écran) à « clair » (soleil) puis « sombre » (lune) ; le choix est gardé sur l'appareil.
 Les PDF restent toujours sur fond blanc.
 
-## Lancer
+## Version en ligne (Vercel)
+
+L'app peut aussi tourner en ligne, sans le PC, sur le plan gratuit de Vercel : PDF dans
+Vercel Blob (privé), cultes et titres dans Upstash Redis, accès protégé par un code.
+Toutes les étapes sont dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
+
+## Lancer en local
 
 Les PDF ne sont pas dans le repo : ils sont lus depuis `../tiona` (à côté de ce dossier),
 organisés ainsi : `tiona/<livre>/<numéro>.pdf`.
@@ -91,7 +97,10 @@ La version du cache est recalculée à chaque `npm run build` : rien à incréme
   - `web/src/lib/chants.ts` — index des chants, extraction des titres et recherche (sans lien avec l'interface)
 - `web/public/manifest.webmanifest`, `web/public/icones/` — installation sur l'écran d'accueil
 - `web/public/sw.js` — service worker (cache hors ligne de l'interface, de PDF.js et des PDF ouverts)
-- `serveur.py` — petit serveur Python (bibliothèque standard uniquement) : sert `web/dist` et les PDF
+- `serveur.py` — petit serveur Python local (bibliothèque standard uniquement) : sert `web/dist` et les PDF
+- `tiona_api.py` — routes de l'API (`/api/...`, `/pdf/...`), communes au serveur local et à Vercel
+- `api/index.py`, `stockage_vercel.py`, `vercel.json`, `requirements.txt` — version en ligne sur Vercel
+- `outils/envoyer_pdf.py` — envoie les PDF du PC vers Vercel Blob
 
 ## Modifier l'interface
 
