@@ -53,9 +53,9 @@ Ton compte Vercel est déjà lié à GitHub, donc pas besoin de le connecter.
 
 1. Dans le projet : onglet **Storage** → **Create Database** (ou Create Storage) → **Blob** → **Continue**.
 2. Nom : `tiona-pdf`. **Access : Private** (on ne peut plus le changer ensuite). Région : **Paris (cdg1)**.
-3. À la connexion au projet : cocher les trois environnements (Production, Preview, Development)
-   et cocher **« Add a read-write token env var to this connection »**. Ce jeton sert au script
-   d'envoi des PDF depuis le PC.
+3. Connecter le store au projet de la racine (Production et Preview au moins). Si l'option
+   **« Add a read-write token env var to this connection »** apparaît, on peut la cocher : elle
+   évite le CLI à l'étape 6, mais elle n'est pas indispensable.
 
 ### 3. Créer la base Redis (Upstash)
 
@@ -84,21 +84,32 @@ Les variables ajoutées aux étapes 2 à 4 ne sont prises en compte qu'au déplo
 
 ### 6. Envoyer les PDF depuis le PC
 
-1. Dans Vercel, **Settings** → **Environment Variables** : afficher (icône œil) et copier les valeurs de
-   `BLOB_READ_WRITE_TOKEN`, `KV_REST_API_URL` et `KV_REST_API_TOKEN`.
-2. À la racine du repo sur le PC, créer un fichier `.env.vercel` (il est ignoré par git, ne jamais le committer) :
+Le script a besoin des identifiants du store Blob et de la base Redis. Le plus simple passe
+par le CLI Vercel (Node.js est déjà installé sur le PC) :
+
+1. Dans un terminal, depuis le dossier du repo :
    ```
-   BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
-   KV_REST_API_URL=https://....upstash.io
-   KV_REST_API_TOKEN=...
+   npm i -g vercel
+   vercel login
+   vercel link
+   vercel env pull .env.local --environment=production
    ```
-3. Dans un terminal, depuis le dossier du repo (Python 3.10 ou plus récent) :
+   `vercel link` : choisir le projet de la racine (celui qui a l'API). `vercel env pull` écrit
+   dans `.env.local` (ignoré par git) `BLOB_STORE_ID`, un jeton `VERCEL_OIDC_TOKEN` et les
+   variables `KV_REST_API_*`. Le jeton expire au bout de quelques heures : le script le renouvelle
+   tout seul grâce à `vercel login`, sinon relancer `vercel env pull`.
+
+   Autre possibilité, sans CLI : si la variable `BLOB_READ_WRITE_TOKEN` existe dans
+   **Settings** → **Environment Variables** (option « Add a read-write token env var » cochée
+   en connectant le store), copier sa valeur, `KV_REST_API_URL` et `KV_REST_API_TOKEN` dans un
+   fichier `.env.vercel` à la racine du repo, sous la forme `NOM=valeur`, une par ligne.
+2. Installer les dépendances et faire un essai (Python 3.10 ou plus récent) :
    ```
    pip install -r requirements.txt
    python outils/envoyer_pdf.py --essai
    ```
    `--essai` n'envoie rien : il affiche le nombre de PDF, leur taille totale et ce qui serait envoyé.
-4. Si le bilan est bon :
+3. Si le bilan est bon :
    ```
    python outils/envoyer_pdf.py
    ```

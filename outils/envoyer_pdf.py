@@ -22,11 +22,11 @@ Options :
 Au premier lancement, les titres déjà extraits (tiona/titres.json) et les cultes
 enregistrés (tiona/cultes.json) sont aussi recopiés en ligne.
 
-Identifiants : fichier .env.vercel à la racine du repo (jamais commité), avec
-    BLOB_READ_WRITE_TOKEN=...
-    KV_REST_API_URL=...
-    KV_REST_API_TOKEN=...
-(voir DEPLOIEMENT.md pour les trouver dans Vercel).
+Identifiants (voir DEPLOIEMENT.md, étape 6), au choix :
+    - .env.local créé par `vercel env pull .env.local --environment=production`
+      (Vercel CLI, après `vercel link`) : BLOB_STORE_ID, VERCEL_OIDC_TOKEN, KV_REST_API_*
+    - .env.vercel écrit à la main : BLOB_READ_WRITE_TOKEN, KV_REST_API_URL, KV_REST_API_TOKEN
+Ces fichiers ne sont jamais commités.
 """
 import argparse
 import hashlib
@@ -81,8 +81,12 @@ def main():
     charger_env()
     if not os.path.isdir(args.dossier):
         sys.exit(f"Dossier introuvable : {args.dossier}")
-    if not os.environ.get("BLOB_READ_WRITE_TOKEN"):
-        sys.exit("BLOB_READ_WRITE_TOKEN manquant : le mettre dans .env.vercel (voir DEPLOIEMENT.md).")
+    oidc = os.environ.get("BLOB_STORE_ID") and os.environ.get("VERCEL_OIDC_TOKEN")
+    if not os.environ.get("BLOB_READ_WRITE_TOKEN") and not oidc:
+        sys.exit(
+            "Identifiants Blob manquants : lancer `vercel env pull .env.local --environment=production`\n"
+            "ou mettre BLOB_READ_WRITE_TOKEN dans .env.vercel (voir DEPLOIEMENT.md, étape 6)."
+        )
     redis = Redis()
 
     local = StockageLocal(args.dossier, secours=args.dossier)
