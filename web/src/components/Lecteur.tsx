@@ -25,6 +25,8 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
   const [tailles, setTailles] = useState<Taille[]>([])
   const discret = useRetourDiscret()
   const geste = useBalayage(nav?.onVoisin)
+  const section = useRef<HTMLElement>(null)
+  const ecran = useEcran(section)
 
   // Taille de chaque page (rapide) pour réserver la place, puis rendu à la demande.
   useEffect(() => {
@@ -44,7 +46,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
   }, [doc])
 
   return (
-    <section className="min-h-dvh bg-white pt-[env(safe-area-inset-top)]">
+    <section ref={section} className="min-h-dvh bg-white pt-[env(safe-area-inset-top)]">
       <Button
         size="icon"
         onClick={onRetour}
@@ -58,7 +60,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
       </Button>
       <div {...geste}>
         {tailles.map((t, i) => (
-          <Page key={i} doc={doc} numero={i + 1} taille={t} />
+          <Page key={i} doc={doc} numero={i + 1} taille={t} largeur={largeurAjustee(t, ecran)} />
         ))}
       </div>
       {nav && (
@@ -101,7 +103,17 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
   )
 }
 
-function Page({ doc, numero, taille }: { doc: PDFDocumentProxy; numero: number; taille: Taille }) {
+function Page({
+  doc,
+  numero,
+  taille,
+  largeur,
+}: {
+  doc: PDFDocumentProxy
+  numero: number
+  taille: Taille
+  largeur?: number
+}) {
   const bloc = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [rendue, setRendue] = useState(false)
@@ -142,10 +154,41 @@ function Page({ doc, numero, taille }: { doc: PDFDocumentProxy; numero: number; 
   }, [doc, numero, taille])
 
   return (
-    <div ref={bloc} className="w-full bg-white" style={{ aspectRatio: `${taille.largeur} / ${taille.hauteur}` }}>
+    <div
+      ref={bloc}
+      className="mx-auto w-full bg-white"
+      style={{ aspectRatio: `${taille.largeur} / ${taille.hauteur}`, maxWidth: largeur }}
+    >
       <canvas ref={canvas} className={cn('block h-auto w-full', !rendue && 'invisible')} />
     </div>
   )
+}
+
+type Ecran = { largeur: number; hauteur: number }
+
+/** Taille visible sous la barre d'état, mise à jour à la rotation. */
+function useEcran(section: React.RefObject<HTMLElement | null>) {
+  const [ecran, setEcran] = useState<Ecran>({ largeur: window.innerWidth, hauteur: window.innerHeight })
+  useEffect(() => {
+    const mesurer = () => {
+      const haut = section.current ? parseFloat(getComputedStyle(section.current).paddingTop) || 0 : 0
+      setEcran({ largeur: window.innerWidth, hauteur: window.innerHeight - haut })
+    }
+    mesurer()
+    window.addEventListener('resize', mesurer)
+    return () => window.removeEventListener('resize', mesurer)
+  }, [section])
+  return ecran
+}
+
+/**
+ * Largeur pour que la page entière tienne à l'écran sans défiler (pratique au piano).
+ * Si la page deviendrait trop petite (paysage), on garde la pleine largeur.
+ */
+function largeurAjustee(t: Taille, ecran: Ecran) {
+  const pourTenir = (ecran.hauteur * t.largeur) / t.hauteur
+  if (pourTenir >= ecran.largeur) return undefined
+  return pourTenir >= ecran.largeur * 0.6 ? pourTenir : undefined
 }
 
 /** Le bouton retour s'efface pendant la lecture et réapparaît au toucher. */
