@@ -44,7 +44,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
   }, [doc])
 
   return (
-    <section className="min-h-dvh bg-white">
+    <section className="min-h-dvh bg-white pt-[env(safe-area-inset-top)]">
       <Button
         size="icon"
         onClick={onRetour}
