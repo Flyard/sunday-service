@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 // Chiffres seuls, sans fond de bouton : la zone de toucher reste la même case,
 // et un léger fond apparaît seulement pendant l'appui.
 const TOUCHE =
-  'h-[clamp(56px,9.5dvh,92px)] rounded-[var(--radius)] bg-transparent text-[clamp(28px,5dvh,40px)] font-medium shadow-none transition-[transform,background-color] duration-100 hover:bg-transparent active:scale-[.94] active:bg-secondary dark:hover:bg-transparent'
+  'h-[clamp(56px,9.5dvh,92px)] rounded-lg bg-transparent text-[clamp(28px,5dvh,40px)] font-medium shadow-none transition-[transform,background-color] duration-100 hover:bg-transparent active:scale-[.94] active:bg-secondary dark:hover:bg-transparent'
 
 type Props = {
   onChiffre: (c: string) => void

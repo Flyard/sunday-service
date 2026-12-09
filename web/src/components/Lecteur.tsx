@@ -50,7 +50,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
         onClick={onRetour}
         aria-label="Retour"
         className={cn(
-          'fixed top-[max(10px,env(safe-area-inset-top))] left-2.5 z-10 size-[46px] rounded-full bg-[#14161a]/55 text-white backdrop-blur-md transition-opacity duration-300 hover:bg-[#14161a]/70',
+          'fixed top-[max(10px,env(safe-area-inset-top))] left-2.5 z-10 size-[46px] rounded-full bg-voile/55 text-white backdrop-blur-md transition-opacity duration-300 hover:bg-voile/70',
           discret && 'opacity-25',
         )}
       >
@@ -65,7 +65,7 @@ export function Lecteur({ doc, onRetour, nav }: Props) {
         <nav
           aria-label="Programme"
           className={cn(
-            'fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#14161a]/70 p-1 text-white backdrop-blur-md transition-opacity duration-300',
+            'fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-voile/70 p-1 text-white backdrop-blur-md transition-opacity duration-300',
             discret && 'opacity-25',
           )}
         >

@@ -192,7 +192,7 @@ export function BoutonCultes({ culteCourant, onCharger, onRenomme, onSupprime }:
                 <li
                   key={c.id}
                   className={cn(
-                    'flex items-center gap-1 rounded-[14px] bg-secondary p-1.5 pl-3',
+                    'flex items-center gap-1 rounded-md bg-secondary p-1.5 pl-3',
                     c.id === culteCourant?.id && 'outline-2 outline-primary-texte',
                   )}
                 >
@@ -227,7 +227,7 @@ export function BoutonCultes({ culteCourant, onCharger, onRenomme, onSupprime }:
                       <Button variant="ghost" className="h-10" onClick={() => setASupprimer(null)}>
                         Annuler
                       </Button>
-                      <Button className="h-10 bg-destructive text-white hover:bg-destructive/90" onClick={() => supprimer(c)}>
+                      <Button variant="destructive" className="h-10" onClick={() => supprimer(c)}>
                         Supprimer
                       </Button>
                     </>
