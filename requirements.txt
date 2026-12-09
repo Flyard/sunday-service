@@ -1,0 +1,2 @@
+# Dépendances de la fonction Vercel (api/index.py). Le serveur local n'en a besoin d'aucune.
+vercel-blob>=0.6,<0.7

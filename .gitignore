@@ -12,3 +12,8 @@ Thumbs.db
 .claude/skills/impeccable/scripts/bin/
 .claude/skills/impeccable/scripts/config.json
 .impeccable/
+
+# Vercel : identifiants locaux (outils/envoyer_pdf.py) et dossier du CLI
+.env.vercel
+.env*.local
+.vercel/
