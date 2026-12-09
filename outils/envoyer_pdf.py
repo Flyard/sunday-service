@@ -44,6 +44,7 @@ from tiona_api import FORMAT_TITRES, LIVRES, StockageLocal, cle_chant  # noqa: E
 # Une fonction Vercel ne peut pas renvoyer plus de 4,5 Mo.
 TAILLE_MAX = 4_400_000
 QUOTA_STOCKAGE = 1_000_000_000  # 1 Go inclus dans le plan Hobby
+MASQUEES = set()
 
 
 def charger_env():
@@ -59,6 +60,10 @@ def charger_env():
                 k, v = ligne.split("=", 1)
                 k = k.strip().removeprefix("export ").strip()
                 v = v.strip().strip('"').strip("'")
+                if v == "[SENSITIVE]":
+                    # `vercel env pull` ne donne pas la valeur des variables sensibles.
+                    MASQUEES.add(k)
+                    continue
                 os.environ.setdefault(k, v)
 
 
@@ -86,6 +91,17 @@ def main():
         sys.exit(
             "Identifiants Blob manquants : lancer `vercel env pull .env.local --environment=production`\n"
             "ou mettre BLOB_READ_WRITE_TOKEN dans .env.vercel (voir DEPLOIEMENT.md, étape 6)."
+        )
+    manquantes = [
+        k for k in ("KV_REST_API_URL", "KV_REST_API_TOKEN")
+        if not os.environ.get(k) and not os.environ.get(k.replace("KV_REST_API", "UPSTASH_REDIS_REST"))
+    ]
+    if manquantes:
+        raison = " (marquées sensibles : `vercel env pull` n'en donne pas la valeur)" if MASQUEES & set(manquantes) else ""
+        sys.exit(
+            f"Variables Redis manquantes{raison} : {', '.join(manquantes)}.\n"
+            "Les copier depuis Vercel (Storage > base Upstash > .env.local > Show secret)\n"
+            "dans un fichier .env.vercel à la racine du repo, une par ligne : NOM=valeur."
         )
     redis = Redis()
 

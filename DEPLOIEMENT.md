@@ -99,6 +99,11 @@ par le CLI Vercel (Node.js est déjà installé sur le PC) :
    variables `KV_REST_API_*`. Le jeton expire au bout de quelques heures : le script le renouvelle
    tout seul grâce à `vercel login`, sinon relancer `vercel env pull`.
 
+   Les variables Upstash sont marquées « sensibles » : `vercel env pull` écrit `[SENSITIVE]`
+   au lieu de leur valeur. Les copier à la main : **Storage** → la base Upstash → onglet
+   **.env.local** → **Show secret**, puis mettre `KV_REST_API_URL` et `KV_REST_API_TOKEN` dans un
+   fichier `.env.vercel` à la racine du repo (`NOM=valeur`, une par ligne, ignoré par git).
+
    Autre possibilité, sans CLI : si la variable `BLOB_READ_WRITE_TOKEN` existe dans
    **Settings** → **Environment Variables** (option « Add a read-write token env var » cochée
    en connectant le store), copier sa valeur, `KV_REST_API_URL` et `KV_REST_API_TOKEN` dans un
